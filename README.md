@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Encontremos Casa
+
+A modern real-estate search aggregator for Argentina, inspired by the Trivago model applied to property listings. Search and compare houses, apartments, and more from multiple major platforms — all in one place.
+
+## Overview
+
+Encontremos Casa pulls listings from Argentina's biggest real-estate portals and presents them in a unified, Airbnb-style UI. Users never need to jump between tabs again.
+
+**Supported sources**
+
+| Source | URL |
+|---|---|
+| ZonaProp | zonaprop.com.ar |
+| ArgenProp | argenprop.com |
+| RE/MAX | remax.com.ar |
+
+## Features
+
+- **Unified feed** – browse thousands of listings from all sources in one scrollable grid
+- **Filters** – price range, ambientes (rooms), neighborhood, surface area, mortgage-eligible, parking, balcony, and more
+- **Sort** – by price, surface area, date scraped
+- **Favorites** – save properties and revisit them at any time
+- **URL submission** – paste a listing URL from any supported site; the backend scrapes it and adds it to the database so it appears in your favorites
+- **Fresh data** – each card shows when it was last scraped
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 |
+| UI library | React 19 |
+| Carousel | Embla Carousel |
+| Icons | Lucide React |
+| Backend | Separate scraping API (see [backend repo](#)) |
+
+## Property Data Model
+
+Each listing follows a standardized `PropertyCard` shape:
+
+```ts
+interface PropertyCard {
+  id: string;
+  title: string | null;
+  priceUsd: number | null;
+  expenses: number | null;        // monthly building expenses in ARS
+  images: string[];
+  url: string;
+  source: "argenprop" | "zonaprop" | "remax";
+  scrapedAt: string;              // ISO 8601
+  location: Location;
+  details: Details;               // rooms, bedrooms, bathrooms, surface
+  flags: Flags;                   // aptoCredito, balcon, cochera, etc.
+  description: string | null;
+}
+```
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- npm / yarn / pnpm
+- Backend API running (see backend repo)
+
+### Install & run
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Create a `.env.local` file at the project root:
 
-## Learn More
+```env
+# Base URL of the scraping/data backend
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+├── components/
+│   ├── Header.tsx          # Top navigation bar
+│   └── PropertyCard.tsx    # Listing card with image carousel
+├── types/
+│   └── property.ts         # Shared TypeScript interfaces
+├── favorites/              # Favorites page (TODO)
+├── agregar/                # URL submission page (TODO)
+├── globals.css
+├── layout.tsx
+└── page.tsx                # Home / search results
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Roadmap
 
-## Deploy on Vercel
+- [ ] Search bar with location autocomplete
+- [ ] Filter sidebar / drawer
+- [ ] Sort dropdown
+- [ ] Property detail page
+- [ ] Favorites page with local persistence
+- [ ] URL submission form with scraping status feedback
+- [ ] Map view (Mapbox / Leaflet)
+- [ ] Infinite scroll / pagination
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
