@@ -1,0 +1,158 @@
+import type { PropertyCard } from "@/app/types/property";
+
+const BASE_URL = "http://localhost:8000";
+
+// ── Raw API response types (Spanish field names) ────────────────────────────
+
+interface ApiProperty {
+  id: string;
+  fuente: "argenprop" | "zonaprop" | "remax" | "meli";
+  url: string;
+  titulo: string | null;
+  precioUsd: number | null;
+  expensas: number | null;
+  imagenes: string[];
+  extraidoEn: string;
+  descripcion: string | null;
+  ubicacion: {
+    barrio: string | null;
+    direccion: string | null;
+    ciudad: string | null;
+    coordenadas: { latitude: number; longitude: number } | null;
+  };
+  detalles: {
+    ambientes: number | null;
+    dormitorios: number | null;
+    banos: number | null;
+    superficieTotal: number | null;
+    superficieCubierta: number | null;
+  };
+  flags: {
+    porEscalera: boolean;
+    balcon: boolean;
+    enConstruccion: boolean;
+    aptoCredito: boolean;
+    cochera: boolean;
+  };
+}
+
+interface ApiListResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+  results: ApiProperty[];
+}
+
+// ── Mapper ──────────────────────────────────────────────────────────────────
+
+function mapProperty(raw: ApiProperty): PropertyCard {
+  return {
+    id: raw.id,
+    title: raw.titulo,
+    priceUsd: raw.precioUsd,
+    expenses: raw.expensas,
+    images: raw.imagenes ?? [],
+    url: raw.url,
+    source: raw.fuente,
+    scrapedAt: raw.extraidoEn,
+    description: raw.descripcion,
+    location: {
+      barrio: raw.ubicacion?.barrio ?? null,
+      direccion: raw.ubicacion?.direccion ?? null,
+      ciudad: raw.ubicacion?.ciudad ?? null,
+      coordenadas: raw.ubicacion?.coordenadas ?? null,
+    },
+    details: {
+      ambientes: raw.detalles?.ambientes ?? null,
+      dormitorios: raw.detalles?.dormitorios ?? null,
+      banos: raw.detalles?.banos ?? null,
+      superficieTotal: raw.detalles?.superficieTotal ?? null,
+      superficieCubierta: raw.detalles?.superficieCubierta ?? null,
+    },
+    flags: {
+      porEscalera: raw.flags?.porEscalera ?? false,
+      balcon: raw.flags?.balcon ?? false,
+      enConstruccion: raw.flags?.enConstruccion ?? false,
+      aptoCredito: raw.flags?.aptoCredito ?? false,
+      cochera: raw.flags?.cochera ?? false,
+    },
+  };
+}
+
+// ── API functions ────────────────────────────────────────────────────────────
+
+export interface PropertyFilters {
+  page?: number;
+  pageSize?: number;
+  barrio?: string;
+  fuente?: string;
+  precio_min?: number;
+  precio_max?: number;
+  ambientes?: number;
+  dormitorios?: number;
+  flags?: string[];
+}
+
+export interface PropertyListResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+  results: PropertyCard[];
+}
+
+export async function getProperties(
+  filters: PropertyFilters = {}
+): Promise<PropertyListResponse> {
+  const params = new URLSearchParams();
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
+  if (filters.barrio) params.set("barrio", filters.barrio);
+  if (filters.fuente) params.set("fuente", filters.fuente);
+  if (filters.precio_min != null)
+    params.set("precio_min", String(filters.precio_min));
+  if (filters.precio_max != null)
+    params.set("precio_max", String(filters.precio_max));
+  if (filters.ambientes != null)
+    params.set("ambientes", String(filters.ambientes));
+  if (filters.dormitorios != null)
+    params.set("dormitorios", String(filters.dormitorios));
+  filters.flags?.forEach((f) => params.append("flags", f));
+
+  const res = await fetch(`${BASE_URL}/properties?${params.toString()}`);
+  if (!res.ok) throw new Error(`Error fetching properties: ${res.status}`);
+  const data: ApiListResponse = await res.json();
+
+  return {
+    total: data.total,
+    page: data.page,
+    pageSize: data.pageSize,
+    pages: data.pages,
+    results: data.results.map(mapProperty),
+  };
+}
+
+export interface ScrapeResult {
+  status: number;
+  property: PropertyCard;
+}
+
+export async function scrapeProperty(url: string): Promise<ScrapeResult> {
+  const res = await fetch(`${BASE_URL}/scrape`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+
+  if (res.status === 400 || res.status === 500) {
+    throw Object.assign(new Error("Scrape error"), { status: res.status });
+  }
+
+  if (!res.ok) {
+    throw Object.assign(new Error("Scrape error"), { status: res.status });
+  }
+
+  const raw: ApiProperty = await res.json();
+  return { status: res.status, property: mapProperty(raw) };
+}

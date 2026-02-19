@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Encontremos Casa",
+  title: "Earthbnb",
   description: "Buscador de propiedades en Argentina. Casas, departamentos y más desde ZonaProp, ArgenProp y RE/MAX en un solo lugar.",
 };
 
@@ -23,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="es">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

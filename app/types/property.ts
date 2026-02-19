@@ -1,42 +1,40 @@
-export interface Coordinates {
-  latitude: number;
-  longitude: number;
-}
-
-export interface Location {
-  neighborhood: string | null;
-  streetAddress: string | null;
-  city: string;
-  coordinates: Coordinates | null;
-}
-
-export interface Details {
-  rooms: number | null;
-  bedrooms: number | null;
-  bathrooms: number | null;
-  surfaceTotalM2: number | null;
-  surfaceCoveredM2: number | null;
-}
-
-export interface Flags {
-  aptoCredito: boolean;
-  balcon: boolean;
-  cochera: boolean;
-  porEscalera: boolean;
-  enConstruccion: boolean;
-}
-
 export interface PropertyCard {
   id: string;
   title: string | null;
   priceUsd: number | null;
-  expenses: number | null;      // monthly building expenses in ARS
+  expenses: number | null;      // monthly expenses in ARS
   images: string[];
   url: string;
-  source: "argenprop" | "zonaprop" | "remax";
+  source: "argenprop" | "zonaprop" | "remax" | "meli";
   scrapedAt: string;            // ISO 8601
   location: Location;
   details: Details;
   flags: Flags;
   description: string | null;
+}
+
+export interface Location {
+  barrio: string | null;
+  direccion: string | null;
+  ciudad: string | null;
+  coordenadas: {
+    latitude: number;
+    longitude: number;
+  } | null;
+}
+
+export interface Details {
+  ambientes: number | null;
+  dormitorios: number | null;
+  banos: number | null;
+  superficieTotal: number | null;
+  superficieCubierta: number | null;
+}
+
+export interface Flags {
+  porEscalera: boolean;
+  balcon: boolean;
+  enConstruccion: boolean;
+  aptoCredito: boolean;
+  cochera: boolean;
 }
