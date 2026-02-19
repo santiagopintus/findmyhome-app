@@ -11,6 +11,7 @@ export interface PropertyCard {
   details: Details;
   flags: Flags;
   description: string | null;
+  favorito: boolean;
 }
 
 export interface Location {

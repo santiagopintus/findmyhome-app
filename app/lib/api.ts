@@ -14,6 +14,7 @@ interface ApiProperty {
   imagenes: string[];
   extraidoEn: string;
   descripcion: string | null;
+  favorito: boolean;
   ubicacion: {
     barrio: string | null;
     direccion: string | null;
@@ -77,6 +78,7 @@ function mapProperty(raw: ApiProperty): PropertyCard {
       aptoCredito: raw.flags?.aptoCredito ?? false,
       cochera: raw.flags?.cochera ?? false,
     },
+    favorito: raw.favorito ?? false,
   };
 }
 
@@ -92,6 +94,7 @@ export interface PropertyFilters {
   ambientes?: number;
   dormitorios?: number;
   flags?: string[];
+  favorito?: boolean;
 }
 
 export interface PropertyListResponse {
@@ -119,6 +122,7 @@ export async function getProperties(
   if (filters.dormitorios != null)
     params.set("dormitorios", String(filters.dormitorios));
   filters.flags?.forEach((f) => params.append("flags", f));
+  if (filters.favorito != null) params.set("favorito", String(filters.favorito));
 
   const res = await fetch(`${BASE_URL}/properties?${params.toString()}`);
   if (!res.ok) throw new Error(`Error fetching properties: ${res.status}`);
@@ -155,4 +159,19 @@ export async function scrapeProperty(url: string): Promise<ScrapeResult> {
 
   const raw: ApiProperty = await res.json();
   return { status: res.status, property: mapProperty(raw) };
+}
+
+export async function toggleFavourite(
+  fuente: string,
+  id: string,
+  favorito: boolean
+): Promise<PropertyCard> {
+  const res = await fetch(`${BASE_URL}/properties/${fuente}/${id}/favourite`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ favorito }),
+  });
+  if (!res.ok) throw new Error(`Toggle favourite failed: ${res.status}`);
+  const raw: ApiProperty = await res.json();
+  return mapProperty(raw);
 }

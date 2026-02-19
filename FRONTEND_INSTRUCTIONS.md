@@ -41,6 +41,7 @@ GET /properties
 | `ambientes`  | integer | Number of rooms (exact match)                        |
 | `dormitorios`| integer | Number of bedrooms (exact match)                     |
 | `flags`      | string  | Repeatable. Flag names that must be `true`. See §4.3 |
+| `favorito`   | boolean | `true` → only favourites · `false` → only non-favourites |
 
 **Response `200 OK`:**
 
@@ -66,7 +67,23 @@ Returns a single `Property` document or `404`.
 
 ---
 
-### 2.3 `POST /scrape` — On-demand scrape
+### 2.3 `PATCH /properties/{fuente}/{id}/favourite` — Mark / unmark favourite
+
+```
+PATCH /properties/zonaprop/507260105/favourite
+Content-Type: application/json
+
+{ "favorito": true }
+```
+
+- `favorito: true` → marks the property as a favourite.
+- `favorito: false` → removes it from favourites.
+
+Returns the updated full `Property` document or `404`.
+
+---
+
+### 2.4 `POST /scrape` — On-demand scrape
 
 ```
 POST /scrape
@@ -112,6 +129,7 @@ export interface PropertyCard {
   details: Details;
   flags: Flags;
   description: string | null;    // API: descripcion
+  favorito: boolean;             // API: favorito
 }
 
 export interface Location {
@@ -178,6 +196,16 @@ export interface Flags {
 
 Use `gap-4` (16px) between cards. Fetch page 1 on mount; implement infinite scroll or numbered pagination.
 
+**Favourites filter tab:** above the grid, add a simple toggle or tab bar:
+
+```
+[ Todas ]  [ ❤ Favoritas ]
+```
+
+- "Todas" → `GET /properties` (no `favorito` param).
+- "Favoritas" → `GET /properties?favorito=true`.
+- Highlight the active tab with the primary colour.
+
 ---
 
 ### 4.3 Property Card
@@ -186,7 +214,7 @@ Each card must display **all** fields from `PropertyCard`. Layout (top → botto
 
 ```
 ┌─────────────────────────────┐
-│  ← image carousel →        │  ← full width, aspect-ratio 4:3
+│  ← image carousel →     [♡] │  ← carousel + favourite heart (top-right overlay)
 ├─────────────────────────────┤
 │  [SOURCE badge]  [DATE]     │  ← fuente pill + scraped date (relative or short)
 │  TITLE (1 line, truncated)  │
@@ -210,6 +238,13 @@ Each card must display **all** fields from `PropertyCard`. Layout (top → botto
 - If `images` is empty, show a placeholder illustration (house outline).
 - Lazy-load images.
 - Swipeable on mobile.
+
+**Favourite heart button (overlaid top-right of the carousel):**
+- Icon: heart outline (unfavourited) / heart filled (favourited).
+- Colour when active: `#FF385C` (primary red). Outline when inactive: white with a subtle drop shadow so it's visible over any image.
+- On click: call `PATCH /properties/{fuente}/{id}/favourite` with `{ "favorito": !current }`.
+- Optimistic update: toggle the heart immediately, revert on API error and show a brief error toast.
+- The button must sit on top of the carousel image (`absolute top-2 right-2 z-10`).
 
 **Source badge colours:**
 
@@ -372,6 +407,7 @@ Appears on both routes. Same nav links as the header.
 | `flags.balcon`               | Green pill "Balcón"      |
 | `flags.enConstruccion`       | Amber pill "En construcción" |
 | `flags.porEscalera`          | Gray pill "Sin ascensor" |
+| `favorito`                   | Heart button on card (filled = favourite) |
 
 
 ## Color Palette

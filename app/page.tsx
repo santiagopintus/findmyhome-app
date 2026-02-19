@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Home, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Home, Plus, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import PropertyCard from "@/app/components/PropertyCard";
@@ -13,8 +13,11 @@ import type { PropertyListResponse, PropertyFilters } from "@/app/lib/api";
 
 const PAGE_SIZE = 20;
 
+type Tab = "todas" | "favoritas";
+
 export default function HomePage() {
   const router = useRouter();
+  const [tab, setTab] = useState<Tab>("todas");
   const [filters, setFilters] = useState<PropertyFilters>({});
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PropertyListResponse | null>(null);
@@ -22,12 +25,13 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchProperties = useCallback(
-    async (currentFilters: PropertyFilters, currentPage: number) => {
+    async (currentFilters: PropertyFilters, currentTab: Tab, currentPage: number) => {
       setLoading(true);
       setError(null);
       try {
         const result = await getProperties({
           ...currentFilters,
+          favorito: currentTab === "favoritas" ? true : undefined,
           page: currentPage,
           pageSize: PAGE_SIZE,
         });
@@ -42,11 +46,16 @@ export default function HomePage() {
   );
 
   useEffect(() => {
-    fetchProperties(filters, page);
-  }, [filters, page, fetchProperties]);
+    fetchProperties(filters, tab, page);
+  }, [filters, tab, page, fetchProperties]);
 
   function handleFilter(newFilters: PropertyFilters) {
     setFilters(newFilters);
+    setPage(1);
+  }
+
+  function handleTabChange(newTab: Tab) {
+    setTab(newTab);
     setPage(1);
   }
 
@@ -55,10 +64,19 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const totalPages = data?.pages ?? 0;
-  const skeletonCount = PAGE_SIZE;
+  // When a card's favourite is toggled, remove it from the list if we're on the Favoritas tab
+  function handleFavouriteChange(id: string, favorito: boolean) {
+    if (tab === "favoritas" && !favorito) {
+      setData((prev) =>
+        prev
+          ? { ...prev, results: prev.results.filter((p) => p.id !== id), total: prev.total - 1 }
+          : prev
+      );
+    }
+  }
 
-  // Build page range to show (at most 5 around current page)
+  const totalPages = data?.pages ?? 0;
+
   function getPageNumbers(): (number | "...")[] {
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -82,6 +100,39 @@ export default function HomePage() {
         {/* Filter bar */}
         <FilterBar onFilter={handleFilter} />
 
+        {/* Tab bar */}
+        <div className="flex gap-2 border-b border-gray-200 pb-0">
+          <button
+            onClick={() => handleTabChange("todas")}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors"
+            style={
+              tab === "todas"
+                ? { borderBottomColor: "#FF385C", color: "#FF385C" }
+                : { borderBottomColor: "transparent", color: "#6b7280" }
+            }
+          >
+            Todas
+          </button>
+          <button
+            onClick={() => handleTabChange("favoritas")}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors"
+            style={
+              tab === "favoritas"
+                ? { borderBottomColor: "#FF385C", color: "#FF385C" }
+                : { borderBottomColor: "transparent", color: "#6b7280" }
+            }
+          >
+            <Heart
+              className="w-4 h-4"
+              style={{
+                fill: tab === "favoritas" ? "#FF385C" : "none",
+                stroke: tab === "favoritas" ? "#FF385C" : "#6b7280",
+              }}
+            />
+            Favoritas
+          </button>
+        </div>
+
         {/* Error state */}
         {error && (
           <div className="text-center py-12 text-red-600 text-sm">{error}</div>
@@ -92,7 +143,7 @@ export default function HomePage() {
           <>
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {Array.from({ length: skeletonCount }).map((_, i) => (
+                {Array.from({ length: PAGE_SIZE }).map((_, i) => (
                   <SkeletonCard key={i} />
                 ))}
               </div>
@@ -103,16 +154,29 @@ export default function HomePage() {
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {data.results.map((property) => (
-                    <PropertyCard key={`${property.source}-${property.id}`} property={property} />
+                    <PropertyCard
+                      key={`${property.source}-${property.id}`}
+                      property={property}
+                      onFavouriteChange={handleFavouriteChange}
+                    />
                   ))}
                 </div>
               </>
             ) : (
-              /* Empty state */
               <div className="flex flex-col items-center justify-center py-24 gap-4 text-gray-400">
-                <Home className="w-16 h-16" strokeWidth={1} />
-                <p className="text-lg font-medium">No se encontraron propiedades</p>
-                <p className="text-sm">Probá con otros filtros o agregá una nueva propiedad.</p>
+                {tab === "favoritas" ? (
+                  <>
+                    <Heart className="w-16 h-16" strokeWidth={1} />
+                    <p className="text-lg font-medium">No tenés propiedades guardadas</p>
+                    <p className="text-sm">Tocá el corazón en cualquier propiedad para guardarla acá.</p>
+                  </>
+                ) : (
+                  <>
+                    <Home className="w-16 h-16" strokeWidth={1} />
+                    <p className="text-lg font-medium">No se encontraron propiedades</p>
+                    <p className="text-sm">Probá con otros filtros o agregá una nueva propiedad.</p>
+                  </>
+                )}
               </div>
             )}
 
@@ -133,9 +197,7 @@ export default function HomePage() {
 
                 {getPageNumbers().map((p, i) =>
                   p === "..." ? (
-                    <span key={`ellipsis-${i}`} className="px-2 text-gray-400 text-sm">
-                      …
-                    </span>
+                    <span key={`ellipsis-${i}`} className="px-2 text-gray-400 text-sm">…</span>
                   ) : (
                     <button
                       key={p}
