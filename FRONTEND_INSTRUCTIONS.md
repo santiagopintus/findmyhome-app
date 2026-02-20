@@ -67,7 +67,52 @@ Returns a single `Property` document or `404`.
 
 ---
 
-### 2.3 `PATCH /properties/{fuente}/{id}/favourite` — Mark / unmark favourite
+### 2.3 `POST /scrape/batch` — Full pipeline with custom search config
+
+```
+POST /scrape/batch
+Content-Type: application/json
+```
+
+**Request body** (mirrors `search_filters.json`):
+
+```jsonc
+{
+  "property": { "type": "departamento", "operation": "sale" },
+  "location": {
+    "country": "Argentina",
+    "city": "Buenos Aires",
+    "neighborhoods": ["Belgrano", "Núñez", "Saavedra", "Villa Urquiza"]
+  },
+  "price": { "currency": "USD", "min": 100000, "max": 175000 },
+  "features": { "bedrooms": [3], "parking_spots_min": 1 },
+  "scraping": {
+    "max_pages": 10,
+    "delay_between_requests_seconds": [1.0, 2.0],
+    "max_retries": 3
+  }
+}
+```
+
+All fields under `property`, `features`, and `scraping` have defaults and can be omitted. Only `location` and `price` are required.
+
+**Response `200 OK`:**
+
+```jsonc
+{
+  "inserted":       [ /* Property[] — brand-new listings */ ],
+  "updated":        [ /* Property[] — listings that already existed and were refreshed */ ],
+  "total_inserted": 24,
+  "total_updated":  12,
+  "errors":         [ /* string[] — per-scraper error messages, if any */ ]
+}
+```
+
+**Timing:** This endpoint runs all 4 scrapers **in parallel** and then does the DB upsert. Expect **60–120 seconds** depending on how many detail pages need fetching. Always show a loading state.
+
+---
+
+### 2.4 `PATCH /properties/{fuente}/{id}/favourite` — Mark / unmark favourite
 
 ```
 PATCH /properties/zonaprop/507260105/favourite
@@ -274,7 +319,7 @@ Container: `flex flex-wrap gap-1 min-h-[1.75rem]` (keeps card height consistent 
 
 ---
 
-## 5. Route: `/scrape` — On-Demand Scrape
+## 5. Route: `/add` — Add Properties
 
 ### 5.1 Navigation to this route
 
@@ -288,10 +333,12 @@ In the **main listing page** (and anywhere the FAB is shown), render a floating 
 
 - Left side: house icon (static, decorative).
 - Right side: `+` (plus) icon, clickable.
-- Clicking the `+` navigates to `/scrape`.
+- Clicking it navigates to `/add`.
 - Style: `fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-primary text-white rounded-full shadow-xl px-4 py-3`.
 
-### 5.2 Page Layout
+### 5.2 Page Layout — Two Tabs
+
+The `/add` page has two tabs. The first (URL) is the primary option, the second (Búsqueda) is secondary.
 
 ```
 ┌─────────────────────────────────┐
@@ -300,7 +347,24 @@ In the **main listing page** (and anywhere the FAB is shown), render a floating 
 │                                 │
 │    Agregar propiedad            │  ← h1
 │                                 │
-│    Pegá la URL de la propiedad  │  ← label / subtitle
+│  [ URL ]  [ Búsqueda masiva ]   │  ← tab bar (URL is default/active)
+│  ─────────────────────────────  │
+│                                 │
+│  ┄ TAB CONTENT (see below) ┄   │
+│                                 │
+├─────────────────────────────────┤
+│           FOOTER                │
+└─────────────────────────────────┘
+```
+
+---
+
+### 5.3 Tab 1 — URL (primary, default active)
+
+**Endpoint:** `POST /scrape`
+
+```
+│    Pegá la URL de la propiedad  │  ← subtitle
 │                                 │
 │  ┌─────────────────────────┐    │
 │  │ https://www.zonapr...   │    │  ← text input, full width
@@ -310,25 +374,134 @@ In the **main listing page** (and anywhere the FAB is shown), render a floating 
 │    argenprop · zonaprop ·       │
 │    remax · mercadolibre         │
 │                                 │
-│  [  Agregar propiedad  ]       │  ← primary button
+│  [    Agregar propiedad    ]    │  ← primary button
 │                                 │
 │  (loading spinner while POST)   │
 │  (result card or error msg)     │
-│                                 │
-├─────────────────────────────────┤
-│           FOOTER                │
-└─────────────────────────────────┘
 ```
 
-### 5.3 Behaviour
-
+**Behaviour:**
 1. User pastes URL → clicks button.
 2. Show loading spinner; disable button.
 3. `POST /scrape` with `{ "url": "<input value>" }`.
-4. On `200` or `201`: display a **preview** of the scraped property (reuse the `PropertyCard` component). Show a toast or banner indicating whether it was new (`201`) or refreshed (`200`).
+4. On `200` or `201`: display a preview of the scraped property (reuse `PropertyCard`). Show a toast indicating whether it was new (`201`) or refreshed (`200`).
 5. On `400`: show inline error "URL no soportada. Usá links de argenprop, zonaprop, remax o mercadolibre."
 6. On `500`: show inline error "No se pudo scrapear la propiedad. Verificá que la URL sea correcta."
 7. After success, offer a "Ver todas las propiedades" link back to `/`.
+
+---
+
+### 5.4 Tab 2 — Búsqueda masiva (secondary)
+
+**Endpoint:** `POST /scrape/batch`
+
+This tab lets the user run all scrapers simultaneously with custom filters and see the results split into new vs refreshed properties.
+
+```
+│    Buscar propiedades           │  ← subtitle
+│                                 │
+│  Barrios (separados por coma)   │  ← label
+│  ┌─────────────────────────┐    │
+│  │ Belgrano, Núñez, ...    │    │
+│  └─────────────────────────┘    │
+│                                 │
+│  Precio mínimo (USD)            │
+│  ┌────────┐                     │
+│  │ 100000 │                     │
+│  └────────┘                     │
+│                                 │
+│  Precio máximo (USD)            │
+│  ┌────────┐                     │
+│  │ 175000 │                     │
+│  └────────┘                     │
+│                                 │
+│  [   Iniciar búsqueda   ]       │  ← primary button
+│                                 │
+│  ┄ LOADING STATE (see §5.5) ┄  │
+│                                 │
+│  ┄ RESULTS (see §5.6) ┄        │
+```
+
+**Form fields to collect:**
+
+| Field | Type | Default | Maps to |
+|-------|------|---------|---------|
+| Barrios | comma-separated text → `string[]` | `["Belgrano","Núñez","Saavedra","Villa Urquiza"]` | `location.neighborhoods` |
+| Precio mínimo | number | `100000` | `price.min` |
+| Precio máximo | number | `175000` | `price.max` |
+
+All other config values (`property`, `features`, `scraping`) are sent with their defaults — do not expose them in the UI.
+
+**Request body to send:**
+```jsonc
+{
+  "location": {
+    "city": "Buenos Aires",
+    "neighborhoods": ["Belgrano", "Núñez"]   // from form
+  },
+  "price": {
+    "currency": "USD",
+    "min": 100000,   // from form
+    "max": 175000    // from form
+  }
+}
+```
+
+---
+
+### 5.5 Loading State (batch only)
+
+The batch call takes 60–120 seconds. Show a **full-section animated loader** — not just a spinner — to communicate that real work is happening:
+
+```
+┌─────────────────────────────────┐
+│                                 │
+│   [animated house / search      │
+│    illustration]                │
+│                                 │
+│   Buscando propiedades...       │  ← h2
+│                                 │
+│   Consultando 4 sitios en       │
+│   simultáneo. Esto puede        │
+│   tardar hasta 2 minutos.       │
+│                                 │
+│   [=====>         ] 30s...      │  ← optional fake progress bar
+│                                 │
+│   [  Cancelar  ]                │  ← abort button (just navigates away)
+│                                 │
+└─────────────────────────────────┘
+```
+
+- Disable all form inputs while loading.
+- The progress bar can be fake/animated (e.g., fills to 90% over 90s, then waits).
+- On error: replace loader with an error message and a "Reintentar" button.
+
+---
+
+### 5.6 Results (batch only)
+
+After the `POST /scrape/batch` response, show two sections:
+
+```
+┌─────────────────────────────────┐
+│  ✨ 24 propiedades nuevas        │  ← section heading (green accent)
+├─────────────────────────────────┤
+│  [card] [card]                  │
+│  [card] [card]  ...             │
+├─────────────────────────────────┤
+│  🔄 12 propiedades actualizadas  │  ← section heading (blue accent)
+├─────────────────────────────────┤
+│  [card] [card]                  │
+│  [card] [card]  ...             │
+└─────────────────────────────────┘
+```
+
+- Both sections reuse the `PropertyCard` component.
+- If `total_inserted === 0`, hide the "nuevas" section entirely (don't show an empty list).
+- If `total_updated === 0`, hide the "actualizadas" section.
+- If both are 0 but `errors` is non-empty, show: "No se encontraron propiedades. Algunos sitios fallaron: [errors]".
+- If `errors` is non-empty but there are results, show a small non-blocking warning banner above the results.
+- After results render, show a "Ver todas las propiedades" link back to `/`.
 
 ---
 
@@ -345,7 +518,7 @@ Appears on both routes. Sticky (`position: sticky; top: 0`).
 - **Logo / Brand:** "Encontremos Casa" with a house icon. Links to `/`.
 - **Nav links:**
   - `Propiedades` → `/`
-  - `Agregar` → `/scrape`
+  - `Agregar` → `/add`
 - On mobile: collapse nav into a hamburger menu or keep both links as icon + label.
 
 ---

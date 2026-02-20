@@ -44,7 +44,9 @@ function formatUsd(value: number) {
 function formatDate(iso: string): string {
   const date = new Date(iso);
   const now = new Date();
-  const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = Math.floor(
+    (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
+  );
   if (diffDays === 0) return "hoy";
   if (diffDays === 1) return "ayer";
   if (diffDays < 7) return `hace ${diffDays} días`;
@@ -55,11 +57,26 @@ function formatDate(iso: string): string {
 // ── Flag pills ────────────────────────────────────────────────────────────────
 
 const FLAGS_CONFIG = [
-  { key: "aptoCredito" as const,    label: "Apto crédito",    color: "#2563EB", icon: "🏦" },
-  { key: "cochera" as const,        label: "Cochera",          color: "#7C3AED", icon: "🚗" },
-  { key: "balcon" as const,         label: "Balcón",           color: "#059669", icon: "🌿" },
-  { key: "enConstruccion" as const, label: "En construcción",  color: "#D97706", icon: "🔨" },
-  { key: "porEscalera" as const,    label: "Sin ascensor",     color: "#6B7280", icon: "🪜" },
+  {
+    key: "aptoCredito" as const,
+    label: "Apto crédito",
+    color: "#2563EB",
+    icon: "🏦",
+  },
+  { key: "cochera" as const, label: "Cochera", color: "#7C3AED", icon: "🚗" },
+  { key: "balcon" as const, label: "Balcón", color: "#059669", icon: "🌿" },
+  {
+    key: "enConstruccion" as const,
+    label: "En construcción",
+    color: "#D97706",
+    icon: "🔨",
+  },
+  {
+    key: "porEscalera" as const,
+    label: "Sin ascensor",
+    color: "#6B7280",
+    icon: "🪜",
+  },
 ];
 
 // ── Placeholder ───────────────────────────────────────────────────────────────
@@ -75,7 +92,13 @@ function HousePlaceholder() {
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 
-function ErrorToast({ message, onDone }: { message: string; onDone: () => void }) {
+function ErrorToast({
+  message,
+  onDone,
+}: {
+  message: string;
+  onDone: () => void;
+}) {
   useEffect(() => {
     const t = setTimeout(onDone, 3000);
     return () => clearTimeout(t);
@@ -103,17 +126,39 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
   const [favLoading, setFavLoading] = useState(false);
 
   // Keep local state in sync when the prop changes (e.g. after filter switch)
-  useEffect(() => { setIsFav(property.favorito); }, [property.favorito]);
+  useEffect(() => {
+    setIsFav(property.favorito);
+  }, [property.favorito]);
 
-  const scrollPrev = useCallback((e: React.MouseEvent) => { e.preventDefault(); emblaApi?.scrollPrev(); }, [emblaApi]);
-  const scrollNext = useCallback((e: React.MouseEvent) => { e.preventDefault(); emblaApi?.scrollNext(); }, [emblaApi]);
-  const scrollTo   = useCallback((e: React.MouseEvent, index: number) => { e.preventDefault(); emblaApi?.scrollTo(index); }, [emblaApi]);
+  const scrollPrev = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      emblaApi?.scrollPrev();
+    },
+    [emblaApi],
+  );
+  const scrollNext = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      emblaApi?.scrollNext();
+    },
+    [emblaApi],
+  );
+  const scrollTo = useCallback(
+    (e: React.MouseEvent, index: number) => {
+      e.preventDefault();
+      emblaApi?.scrollTo(index);
+    },
+    [emblaApi],
+  );
 
   useEffect(() => {
     if (!emblaApi) return;
     const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
     emblaApi.on("select", onSelect);
-    return () => { emblaApi.off("select", onSelect); };
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
   }, [emblaApi]);
 
   async function handleFavClick(e: React.MouseEvent) {
@@ -121,14 +166,14 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
     if (favLoading) return;
 
     const next = !isFav;
-    setIsFav(next);           // optimistic update
+    setIsFav(next); // optimistic update
     setFavLoading(true);
 
     try {
       await toggleFavourite(property.source, property.id, next);
       onFavouriteChange?.(property.id, next);
     } catch {
-      setIsFav(!next);        // revert
+      setIsFav(!next); // revert
       setToastMsg("No se pudo actualizar favorito. Intentá de nuevo.");
     } finally {
       setFavLoading(false);
@@ -142,7 +187,9 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
 
   return (
     <>
-      {toastMsg && <ErrorToast message={toastMsg} onDone={() => setToastMsg(null)} />}
+      {toastMsg && (
+        <ErrorToast message={toastMsg} onDone={() => setToastMsg(null)} />
+      )}
 
       <article
         className="rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-shadow group cursor-pointer flex flex-col"
@@ -200,7 +247,10 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
                   onClick={(e) => scrollTo(e, i)}
                   aria-label={`Ir a foto ${i + 1}`}
                   className="w-1.5 h-1.5 rounded-full transition-colors"
-                  style={{ backgroundColor: i === selectedIndex ? "white" : "rgba(255,255,255,0.5)" }}
+                  style={{
+                    backgroundColor:
+                      i === selectedIndex ? "white" : "rgba(255,255,255,0.5)",
+                  }}
                 />
               ))}
             </div>
@@ -238,10 +288,12 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
 
         {/* ── Info ── */}
         <div className="p-3 flex flex-col gap-1.5 flex-1">
-
           {/* Title */}
           {property.title && (
-            <p className="text-sm font-semibold text-gray-900 truncate" title={property.title}>
+            <p
+              className="text-sm font-semibold text-gray-900 truncate"
+              title={property.title}
+            >
               {property.title}
             </p>
           )}
@@ -249,7 +301,9 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
           {/* Price */}
           <div className="flex items-baseline flex-wrap gap-x-2">
             <span className="text-lg font-bold text-gray-900">
-              {property.priceUsd != null ? formatUsd(property.priceUsd) : "Precio a consultar"}
+              {property.priceUsd != null
+                ? formatUsd(property.priceUsd)
+                : "Precio a consultar"}
             </span>
           </div>
           {property.expenses != null && (
@@ -286,13 +340,18 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
                 {details.banos} {details.banos === 1 ? "baño" : "baños"}
               </span>
             )}
-            {(details.superficieTotal != null || details.superficieCubierta != null) && (
+            {(details.superficieTotal != null ||
+              details.superficieCubierta != null) && (
               <span className="flex items-center gap-1">
                 <Maximize2 className="w-3.5 h-3.5" />
                 {[
-                  details.superficieTotal != null && `${details.superficieTotal} m² tot.`,
-                  details.superficieCubierta != null && `${details.superficieCubierta} m² cub.`,
-                ].filter(Boolean).join(" · ")}
+                  details.superficieTotal != null &&
+                    `${details.superficieTotal} m² tot.`,
+                  details.superficieCubierta != null &&
+                    `${details.superficieCubierta} m² cub.`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
             )}
           </div>
@@ -340,7 +399,6 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
               Ver →
             </a>
           </div>
-
         </div>
       </article>
     </>

@@ -1,29 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import {
+  Loader2,
+  CheckCircle,
+  AlertCircle,
+  Home,
+  Sparkles,
+  RefreshCw,
+  Link as LinkIcon,
+  Search,
+} from "lucide-react";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import PropertyCard from "@/app/components/PropertyCard";
-import { scrapeProperty } from "@/app/lib/api";
-import type { PropertyCard as PropertyCardType } from "@/app/types/property";
+import { scrapeProperty, scrapeBatch } from "@/app/lib/api";
+import type { PropertyCard as PropertyCardType, BatchScrapeResult } from "@/app/lib/api";
 
-type ResultStatus = "new" | "refreshed" | null;
+// ── Shared styles ────────────────────────────────────────────────────────────
 
+const PRIMARY = "#FF385C";
+
+const inputCls =
+  "w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF385C] focus:border-transparent";
+
+const labelCls = "block text-sm font-medium text-gray-700 mb-1.5";
+
+// ── Tab 1: URL scrape ─────────────────────────────────────────────────────────
+
+type UrlResultStatus = "new" | "refreshed" | null;
 const SUPPORTED_SITES = ["argenprop", "zonaprop", "remax", "mercadolibre"];
 
-export default function AddPage() {
+function UrlTab() {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [property, setProperty] = useState<PropertyCardType | null>(null);
-  const [resultStatus, setResultStatus] = useState<ResultStatus>(null);
+  const [resultStatus, setResultStatus] = useState<UrlResultStatus>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!url.trim()) return;
-
     setLoading(true);
     setError(null);
     setProperty(null);
@@ -46,94 +64,407 @@ export default function AddPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
-      <Header />
-
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-6 py-10 flex flex-col gap-8">
-
-        {/* Heading */}
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold text-gray-900">Agregar propiedad</h1>
-          <p className="text-gray-500 text-sm">
-            Pegá la URL de la propiedad y la importamos automáticamente.
+    <div className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <label htmlFor="url-input" className={labelCls}>
+            URL de la propiedad
+          </label>
+          <input
+            id="url-input"
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://www.zonaprop.com.ar/propiedades/..."
+            className={inputCls}
+            required
+            disabled={loading}
+          />
+          <p className="text-xs text-gray-400 mt-1.5">
+            Sitios soportados:{" "}
+            {SUPPORTED_SITES.map((s, i) => (
+              <span key={s}>
+                <span className="font-medium text-gray-600">{s}</span>
+                {i < SUPPORTED_SITES.length - 1 && " · "}
+              </span>
+            ))}
           </p>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="url-input" className="text-sm font-medium text-gray-700">
-              URL de la propiedad
-            </label>
-            <input
-              id="url-input"
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://www.zonaprop.com.ar/propiedades/..."
-              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF385C] focus:border-transparent"
-              required
-              disabled={loading}
-            />
-            <p className="text-xs text-gray-400">
-              Sitios soportados:{" "}
-              {SUPPORTED_SITES.map((s, i) => (
-                <span key={s}>
-                  <span className="font-medium text-gray-600">{s}</span>
-                  {i < SUPPORTED_SITES.length - 1 && " · "}
-                </span>
-              ))}
+        <button
+          type="submit"
+          disabled={loading || !url.trim()}
+          className="flex items-center justify-center gap-2 w-full py-3 px-6 rounded-xl text-white font-medium transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ backgroundColor: PRIMARY }}
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Importando…
+            </>
+          ) : (
+            "Agregar propiedad"
+          )}
+        </button>
+      </form>
+
+      {error && (
+        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <p>{error}</p>
+        </div>
+      )}
+
+      {property && resultStatus && (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">
+            <CheckCircle className="w-5 h-5 flex-shrink-0" />
+            <p>
+              {resultStatus === "new"
+                ? "¡Propiedad agregada exitosamente!"
+                : "Propiedad actualizada con los últimos datos."}
             </p>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading || !url.trim()}
-            className="flex items-center justify-center gap-2 w-full py-3 px-6 rounded-xl text-white font-medium transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: "#FF385C" }}
+          <PropertyCard property={property} />
+          <Link
+            href="/"
+            className="text-center text-sm font-medium hover:underline"
+            style={{ color: PRIMARY }}
           >
-            {loading ? (
+            ← Ver todas las propiedades
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Batch loading state ───────────────────────────────────────────────────────
+
+function BatchLoader({ onCancel }: { onCancel: () => void }) {
+  const [seconds, setSeconds] = useState(0);
+  const MAX_SECONDS = 90;
+
+  useEffect(() => {
+    const interval = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Fake progress: fills to ~90% over 90s, then stays
+  const pct = Math.min((seconds / MAX_SECONDS) * 90, 90);
+
+  return (
+    <div className="flex flex-col items-center gap-6 py-10 text-center">
+      {/* Animated house illustration */}
+      <div className="relative">
+        <div
+          className="w-20 h-20 rounded-2xl flex items-center justify-center animate-pulse"
+          style={{ backgroundColor: "#fff0f3" }}
+        >
+          <Home className="w-10 h-10" style={{ color: PRIMARY }} strokeWidth={1.5} />
+        </div>
+        <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-1 shadow">
+          <Search className="w-4 h-4" style={{ color: PRIMARY }} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-gray-900">Buscando propiedades…</h2>
+        <p className="text-sm text-gray-500 max-w-xs">
+          Consultando 4 sitios en simultáneo. Esto puede tardar hasta 2 minutos.
+        </p>
+      </div>
+
+      {/* Fake progress bar */}
+      <div className="w-full max-w-xs">
+        <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-1000"
+            style={{ width: `${pct}%`, backgroundColor: PRIMARY }}
+          />
+        </div>
+        <p className="text-xs text-gray-400 mt-1.5 text-right">{seconds}s…</p>
+      </div>
+
+      <button
+        onClick={onCancel}
+        className="text-sm text-gray-500 border border-gray-300 rounded-full px-5 py-2 hover:bg-gray-50 transition-colors"
+      >
+        Cancelar
+      </button>
+    </div>
+  );
+}
+
+// ── Batch results ─────────────────────────────────────────────────────────────
+
+function BatchResults({ result }: { result: BatchScrapeResult }) {
+  const hasNew = result.total_inserted > 0;
+  const hasUpdated = result.total_updated > 0;
+  const hasErrors = result.errors.length > 0;
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Non-blocking error warning */}
+      {hasErrors && (hasNew || hasUpdated) && (
+        <div className="flex items-start gap-3 p-4 bg-yellow-50 border border-yellow-200 rounded-xl text-sm text-yellow-800">
+          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-medium">Algunos sitios tuvieron errores:</p>
+            <ul className="mt-1 list-disc list-inside text-xs text-yellow-700 space-y-0.5">
+              {result.errors.map((err, i) => <li key={i}>{err}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* Total error state: no results */}
+      {!hasNew && !hasUpdated && (
+        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <div>
+            <p>No se encontraron propiedades.</p>
+            {hasErrors && (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Importando…
+                <p className="font-medium mt-1">Errores:</p>
+                <ul className="mt-0.5 list-disc list-inside text-xs space-y-0.5">
+                  {result.errors.map((err, i) => <li key={i}>{err}</li>)}
+                </ul>
               </>
-            ) : (
-              "Agregar propiedad"
             )}
-          </button>
-        </form>
+          </div>
+        </div>
+      )}
 
-        {/* Error */}
-        {error && (
-          <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
-            <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+      {/* New listings */}
+      {hasNew && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-green-600" />
+            <h2 className="text-base font-semibold text-green-700">
+              {result.total_inserted} {result.total_inserted === 1 ? "propiedad nueva" : "propiedades nuevas"}
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {result.inserted.map((p) => (
+              <PropertyCard key={`${p.source}-${p.id}`} property={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Updated listings */}
+      {hasUpdated && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center gap-2">
+            <RefreshCw className="w-5 h-5 text-blue-600" />
+            <h2 className="text-base font-semibold text-blue-700">
+              {result.total_updated} {result.total_updated === 1 ? "propiedad actualizada" : "propiedades actualizadas"}
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {result.updated.map((p) => (
+              <PropertyCard key={`${p.source}-${p.id}`} property={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(hasNew || hasUpdated) && (
+        <Link
+          href="/"
+          className="text-center text-sm font-medium hover:underline"
+          style={{ color: PRIMARY }}
+        >
+          ← Ver todas las propiedades
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// ── Tab 2: Batch search ───────────────────────────────────────────────────────
+
+function BatchTab() {
+  const [barrios, setBarrios] = useState("Belgrano, Núñez, Saavedra, Villa Urquiza");
+  const [precioMin, setPrecioMin] = useState("100000");
+  const [precioMax, setPrecioMax] = useState("175000");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<BatchScrapeResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  function handleCancel() {
+    abortRef.current?.abort();
+    setLoading(false);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setResult(null);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const neighborhoods = barrios
+      .split(",")
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    try {
+      const data = await scrapeBatch(
+        {
+          neighborhoods,
+          precioMin: Number(precioMin),
+          precioMax: Number(precioMax),
+        },
+        controller.signal
+      );
+      setResult(data);
+    } catch (err: unknown) {
+      if ((err as { name?: string }).name === "AbortError") return;
+      setError("No se pudo iniciar la búsqueda. Verificá que la API esté activa.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (loading) {
+    return <BatchLoader onCancel={handleCancel} />;
+  }
+
+  if (result) {
+    return <BatchResults result={result} />;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-sm text-gray-500">
+        Buscá propiedades en múltiples sitios simultáneamente. La búsqueda puede tardar hasta 2 minutos.
+      </p>
+
+      {error && (
+        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <div className="flex flex-col gap-2">
             <p>{error}</p>
-          </div>
-        )}
-
-        {/* Success */}
-        {property && resultStatus && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">
-              <CheckCircle className="w-5 h-5 flex-shrink-0" />
-              <p>
-                {resultStatus === "new"
-                  ? "¡Propiedad agregada exitosamente!"
-                  : "Propiedad actualizada con los últimos datos."}
-              </p>
-            </div>
-
-            <PropertyCard property={property} />
-
-            <Link
-              href="/"
-              className="text-center text-sm font-medium hover:underline"
-              style={{ color: "#FF385C" }}
+            <button
+              onClick={() => setError(null)}
+              className="self-start text-xs font-medium underline"
             >
-              ← Ver todas las propiedades
-            </Link>
+              Reintentar
+            </button>
           </div>
-        )}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div>
+          <label htmlFor="barrios-input" className={labelCls}>
+            Barrios <span className="font-normal text-gray-400">(separados por coma)</span>
+          </label>
+          <input
+            id="barrios-input"
+            type="text"
+            value={barrios}
+            onChange={(e) => setBarrios(e.target.value)}
+            placeholder="Belgrano, Núñez, Saavedra"
+            className={inputCls}
+            required
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="precio-min-input" className={labelCls}>
+              Precio mínimo (USD)
+            </label>
+            <input
+              id="precio-min-input"
+              type="number"
+              value={precioMin}
+              onChange={(e) => setPrecioMin(e.target.value)}
+              min={0}
+              className={inputCls}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="precio-max-input" className={labelCls}>
+              Precio máximo (USD)
+            </label>
+            <input
+              id="precio-max-input"
+              type="number"
+              value={precioMax}
+              onChange={(e) => setPrecioMax(e.target.value)}
+              min={0}
+              className={inputCls}
+              required
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          className="flex items-center justify-center gap-2 w-full py-3 px-6 rounded-xl text-white font-medium transition-opacity"
+          style={{ backgroundColor: PRIMARY }}
+        >
+          <Search className="w-4 h-4" />
+          Iniciar búsqueda
+        </button>
+      </form>
+    </div>
+  );
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
+type AddTab = "url" | "batch";
+
+export default function AddPage() {
+  const [activeTab, setActiveTab] = useState<AddTab>("url");
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <Header />
+
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-6 py-10 flex flex-col gap-6">
+
+        <h1 className="text-2xl font-bold text-gray-900">Agregar propiedad</h1>
+
+        {/* Tab bar */}
+        <div className="flex border-b border-gray-200">
+          <button
+            onClick={() => setActiveTab("url")}
+            className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors"
+            style={
+              activeTab === "url"
+                ? { borderBottomColor: PRIMARY, color: PRIMARY }
+                : { borderBottomColor: "transparent", color: "#6b7280" }
+            }
+          >
+            <LinkIcon className="w-4 h-4" />
+            URL
+          </button>
+          <button
+            onClick={() => setActiveTab("batch")}
+            className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors"
+            style={
+              activeTab === "batch"
+                ? { borderBottomColor: PRIMARY, color: PRIMARY }
+                : { borderBottomColor: "transparent", color: "#6b7280" }
+            }
+          >
+            <Search className="w-4 h-4" />
+            Búsqueda masiva
+          </button>
+        </div>
+
+        {/* Tab content */}
+        {activeTab === "url" ? <UrlTab /> : <BatchTab />}
 
       </main>
 

@@ -161,6 +161,63 @@ export async function scrapeProperty(url: string): Promise<ScrapeResult> {
   return { status: res.status, property: mapProperty(raw) };
 }
 
+export interface BatchScrapeParams {
+  neighborhoods: string[];
+  precioMin: number;
+  precioMax: number;
+}
+
+export interface BatchScrapeResult {
+  inserted: PropertyCard[];
+  updated: PropertyCard[];
+  total_inserted: number;
+  total_updated: number;
+  errors: string[];
+}
+
+interface ApiBatchResponse {
+  inserted: ApiProperty[];
+  updated: ApiProperty[];
+  total_inserted: number;
+  total_updated: number;
+  errors: string[];
+}
+
+export async function scrapeBatch(
+  params: BatchScrapeParams,
+  signal?: AbortSignal
+): Promise<BatchScrapeResult> {
+  const body = {
+    location: {
+      city: "Buenos Aires",
+      neighborhoods: params.neighborhoods,
+    },
+    price: {
+      currency: "USD",
+      min: params.precioMin,
+      max: params.precioMax,
+    },
+  };
+
+  const res = await fetch(`${BASE_URL}/scrape/batch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!res.ok) throw new Error(`Batch scrape failed: ${res.status}`);
+
+  const data: ApiBatchResponse = await res.json();
+  return {
+    inserted: data.inserted.map(mapProperty),
+    updated: data.updated.map(mapProperty),
+    total_inserted: data.total_inserted,
+    total_updated: data.total_updated,
+    errors: data.errors ?? [],
+  };
+}
+
 export async function toggleFavourite(
   fuente: string,
   id: string,
