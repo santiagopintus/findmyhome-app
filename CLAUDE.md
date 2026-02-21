@@ -71,20 +71,23 @@ public/                 # Static assets
 |-------|-------------|
 | `/` | Property listing grid. Supports tab toggle (Todas / Favoritas), filter bar, pagination. FAB in bottom-right navigates to `/add`. |
 | `/add` | Add properties. Tab 1: paste a single URL → `POST /scrape`. Tab 2: batch search form → `POST /scrape/batch` (shows animated loading + results split by new vs. updated). |
+| `/properties/[fuente]/[id]` | Property details page. Full carousel, all fields, characteristics list, favorite toggle, "Ver en [Source] →" CTA. Marks property as visited on load. |
 
 ## API Functions (`app/lib/api.ts`)
 
 | Function | Endpoint | Description |
 |----------|----------|-------------|
 | `getProperties(filters)` | `GET /properties` | Paginated list with all filter params |
+| `getProperty(source, id)` | `GET /properties/{fuente}/{id}` | Fetch single property |
 | `scrapeProperty(url)` | `POST /scrape` | Single URL on-demand scrape |
 | `scrapeBatch(params, signal)` | `POST /scrape/batch` | Run all 4 scrapers (~60-120s) |
 | `toggleFavourite(source, id, favorito)` | `PATCH /properties/{fuente}/{id}/favourite` | Toggle favorite |
+| `markVisited(source, id)` | `PATCH /properties/{fuente}/{id}/visited` | Mark as visited (fire-and-forget) |
 
 ## TypeScript Types (`app/types/property.ts`)
 
 ```typescript
-PropertyCard { id, title, priceUsd, expenses, images, url, source, scrapedAt, location, details, flags, description, favorito }
+PropertyCard { id, title, priceUsd, expenses, images, url, source, scrapedAt, location, details, flags, description, caracteristicas, favorito, visitado }
 Location     { barrio, direccion, ciudad, coordenadas }
 Details      { ambientes, dormitorios, banos, superficieTotal, superficieCubierta }
 Flags        { porEscalera, balcon, enConstruccion, aptoCredito, cochera }
