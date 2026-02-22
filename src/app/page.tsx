@@ -157,7 +157,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-surface">
       <Header />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
@@ -165,14 +165,14 @@ export default function HomePage() {
         <FilterBar onFilter={handleFilter} />
 
         {/* Tab bar + sort */}
-        <div className="flex items-end justify-between border-b border-gray-200">
+        <div className="flex items-end justify-between border-b border-bd">
           <div className="flex gap-2">
             <button
               onClick={() => handleTabChange("todas")}
               className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                 tab === "todas"
                   ? "border-b-primary text-primary"
-                  : "border-b-transparent text-gray-500"
+                  : "border-b-transparent text-tx-3"
               }`}
             >
               Todas
@@ -182,11 +182,11 @@ export default function HomePage() {
               className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                 tab === "favoritas"
                   ? "border-b-primary text-primary"
-                  : "border-b-transparent text-gray-500"
+                  : "border-b-transparent text-tx-3"
               }`}
             >
               <Heart
-                className={`w-4 h-4 ${tab === "favoritas" ? "fill-primary stroke-primary" : "fill-none stroke-gray-500"}`}
+                className={`w-4 h-4 ${tab === "favoritas" ? "fill-primary stroke-primary" : "fill-none stroke-tx-3"}`}
               />
               Favoritas
             </button>
@@ -195,7 +195,7 @@ export default function HomePage() {
           <select
             value={sort}
             onChange={(e) => handleSortChange(e.target.value as SortOption)}
-            className="mb-1 border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="mb-1 border border-bd-strong rounded-lg px-3 py-1.5 text-sm bg-surface text-tx-2 focus:outline-none focus:ring-2 focus:ring-primary"
             aria-label="Ordenar propiedades"
           >
             {SORT_OPTIONS.map(({ value, label }) => (
@@ -222,7 +222,7 @@ export default function HomePage() {
               </div>
             ) : data && data.results.length > 0 ? (
               <>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-tx-3">
                   {data.total.toLocaleString("es-AR")} propiedades encontradas
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -236,7 +236,7 @@ export default function HomePage() {
                 </div>
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center py-24 gap-4 text-gray-400">
+              <div className="flex flex-col items-center justify-center py-24 gap-4 text-tx-4">
                 {tab === "favoritas" ? (
                   <>
                     <Heart className="w-16 h-16" strokeWidth={1} />
@@ -270,7 +270,7 @@ export default function HomePage() {
                 <button
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page === 1}
-                  className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-2 rounded-lg border border-bd-strong hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Página anterior"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -280,7 +280,7 @@ export default function HomePage() {
                   p === "..." ? (
                     <span
                       key={`ellipsis-${i}`}
-                      className="px-2 text-gray-400 text-sm"
+                      className="px-2 text-tx-4 text-sm"
                     >
                       …
                     </span>
@@ -291,7 +291,7 @@ export default function HomePage() {
                       className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors border ${
                         p === page
                           ? "bg-primary text-white border-primary"
-                          : "border-gray-200 text-gray-700"
+                          : "border-bd text-tx-2"
                       }`}
                       aria-current={p === page ? "page" : undefined}
                     >
@@ -303,7 +303,7 @@ export default function HomePage() {
                 <button
                   onClick={() => handlePageChange(page + 1)}
                   disabled={page === totalPages}
-                  className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-2 rounded-lg border border-bd-strong hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Página siguiente"
                 >
                   <ChevronRight className="w-4 h-4" />

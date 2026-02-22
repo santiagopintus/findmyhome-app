@@ -3,7 +3,8 @@
     "allow": [
       "Bash(npm install:*)",
       "mcp__ide__getDiagnostics",
-      "WebFetch(domain:www.properati.com.ar)"
+      "WebFetch(domain:www.properati.com.ar)",
+      "Bash(grep:*)"
     ]
   }
 }

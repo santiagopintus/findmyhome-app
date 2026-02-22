@@ -5,6 +5,7 @@ export const SOURCE_LABELS: Record<PropertyCard["source"], string> = {
   argenprop: "ArgenProp",
   remax: "RE/MAX",
   meli: "MercadoLibre",
+  properati: "Properati",
 };
 
 export const SOURCE_COLORS: Record<PropertyCard["source"], string> = {
@@ -12,6 +13,7 @@ export const SOURCE_COLORS: Record<PropertyCard["source"], string> = {
   zonaprop: "#2563EB",
   remax: "#DC2626",
   meli: "#F59E0B",
+  properati: "#EE4252",
 };
 
 /**
@@ -39,6 +41,14 @@ export const FLAGS_CONFIG = [
     exclude: false,
   },
   {
+    key: "cocheraOpcional" as const,
+    label: "Cochera opcional",
+    filterLabel: "Cochera opcional",
+    icon: "🚗",
+    color: "#8B5CF6",
+    exclude: false,
+  },
+  {
     key: "balcon" as const,
     label: "Balcón",
     filterLabel: "Balcón",
@@ -60,6 +70,14 @@ export const FLAGS_CONFIG = [
     filterLabel: "Con ascensor",
     icon: "🪜",
     color: "#6B7280",
+    exclude: true,
+  },
+  {
+    key: "reservado" as const,
+    label: "Reservado",
+    filterLabel: "No reservado",
+    icon: "🔒",
+    color: "#DC2626",
     exclude: true,
   },
 ] as const;

@@ -1,31 +1,83 @@
 @import "tailwindcss";
 
+/* ── Dark mode: .dark class on <html> ─────────────────────────────────────── */
+@variant dark (&:where(.dark, .dark *));
+
+/* ── Design tokens — light theme ─────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --primary: #ff385c;
-  --card-bg: #f7f6f2;
+  /* surfaces */
+  --surface:    #ffffff;
+  --card:       #f7f6f2;
+  --muted:      #f3f4f6;
+  --subtle:     #f9fafb;
+  --skel:       #e5e7eb;
+  --accent:     #fff0f3;
+  /* borders */
+  --bd:         #e5e7eb;
+  --bd-strong:  #d1d5db;
+  --bd-faint:   #f3f4f6;
+  /* text */
+  --tx:         #111827;
+  --tx-2:       #4b5563;
+  --tx-3:       #6b7280;
+  --tx-4:       #9ca3af;
+  /* brand */
+  --primary:    #ff385c;
+  /* legacy aliases */
+  --background: var(--surface);
+  --foreground: var(--tx);
+  --card-bg:    var(--card);
 }
 
+/* ── Design tokens — dark theme ──────────────────────────────────────────── */
+.dark {
+  --surface:   #1c1c1e;
+  --card:      #2c2c2e;
+  --muted:     #3a3a3c;
+  --subtle:    #2c2c2e;
+  --skel:      #48484a;
+  --accent:    #3d1420;
+  --bd:        #38383a;
+  --bd-strong: #48484a;
+  --bd-faint:  #2c2c2e;
+  --tx:        #f2f2f7;
+  --tx-2:      #aeaeb2;
+  --tx-3:      #8e8e93;
+  --tx-4:      #636366;
+}
+
+/* ── Register tokens as Tailwind colour utilities ────────────────────────── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-card-bg: var(--card-bg);
+  /* brand */
+  --color-primary:      var(--primary);
+  /* surfaces */
+  --color-surface:      var(--surface);
+  --color-card:         var(--card);
+  --color-muted:        var(--muted);
+  --color-subtle:       var(--subtle);
+  --color-skel:         var(--skel);
+  --color-accent:       var(--accent);
+  /* borders */
+  --color-bd:           var(--bd);
+  --color-bd-strong:    var(--bd-strong);
+  --color-bd-faint:     var(--bd-faint);
+  /* text */
+  --color-tx:           var(--tx);
+  --color-tx-2:         var(--tx-2);
+  --color-tx-3:         var(--tx-3);
+  --color-tx-4:         var(--tx-4);
+  /* legacy — kept so existing bg-background / text-foreground / bg-card-bg still resolve */
+  --color-background:   var(--surface);
+  --color-foreground:   var(--tx);
+  --color-card-bg:      var(--card);
+  /* fonts */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--surface);
+  color: var(--tx);
   font-family: Arial, Helvetica, sans-serif;
 }
 

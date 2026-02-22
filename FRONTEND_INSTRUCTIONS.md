@@ -35,7 +35,7 @@ GET /properties
 | `page`       | integer | Page number (default: 1)                             |
 | `pageSize`   | integer | Results per page (default: 20, max: 100)             |
 | `barrio`     | string  | Neighbourhood partial match (case-insensitive)       |
-| `fuente`     | string  | `argenprop` \| `zonaprop` \| `remax` \|`meli`            |
+| `fuente`     | string  | `argenprop` \| `zonaprop` \| `remax` \| `meli` \| `properati` |
 | `precio_min` | float   | Min price in USD                                     |
 | `precio_max` | float   | Max price in USD                                     |
 | `ambientes`  | integer | Number of rooms (exact match)                        |
@@ -108,7 +108,7 @@ All fields under `property`, `features`, and `scraping` have defaults and can be
 }
 ```
 
-**Timing:** This endpoint runs all 4 scrapers **in parallel** and then does the DB upsert. Expect **60–120 seconds** depending on how many detail pages need fetching. Always show a loading state.
+**Timing:** This endpoint runs all 5 scrapers **in parallel** and then does the DB upsert. Expect **60–120 seconds** depending on how many detail pages need fetching. Always show a loading state.
 
 ---
 
@@ -143,6 +143,7 @@ Content-Type: application/json
 - `www.remax.com.ar`
 - `inmuebles.mercadolibre.com.ar`
 - `departamento.mercadolibre.com.ar`
+- `www.properati.com.ar`
 
 **Responses:**
 | Status | Meaning                                      |
@@ -168,7 +169,7 @@ export interface PropertyCard {
   expenses: number | null;       // API: expensas (monthly ARS) — may be null
   images: string[];              // API: imagenes
   url: string;                   // API: url
-  source: "argenprop" | "zonaprop" | "remax" | "meli";  // API: fuente
+  source: "argenprop" | "zonaprop" | "remax" | "meli" | "properati";  // API: fuente
   scrapedAt: string;             // API: extraidoEn (ISO 8601)
   location: Location;
   details: Details;
@@ -196,11 +197,13 @@ export interface Details {
 }
 
 export interface Flags {
-  porEscalera: boolean;     // no elevator — stairs only
-  balcon: boolean;          // has balcony
-  enConstruccion: boolean;  // under construction
-  aptoCredito: boolean;     // mortgage-eligible
-  cochera: boolean;         // parking / garage included
+  porEscalera: boolean;      // no elevator — stairs only
+  balcon: boolean;           // has balcony
+  enConstruccion: boolean;   // under construction
+  aptoCredito: boolean;      // mortgage-eligible
+  cochera: boolean;          // parking / garage included
+  cocheraOpcional: boolean;  // parking available at extra cost (cochera is false when this is true)
+  reservado: boolean;        // property is reserved / under offer
 }
 ```
 
@@ -299,6 +302,7 @@ Each card must display **all** fields from `PropertyCard`. Layout (top → botto
 | zonaprop    | `#2563EB`      | white |
 | remax       | `#DC2626`      | white |
 | meli        | `#F59E0B`      | white |
+| properati   | `#EE4252`      | white |
 
 ---
 
@@ -306,13 +310,15 @@ Each card must display **all** fields from `PropertyCard`. Layout (top → botto
 
 Flags are displayed **left → right** in this fixed order. A pill only renders when its value is `true`.
 
-| # | Flag key        | Label            | Pill colour (bg)  | Icon suggestion     |
-|---|-----------------|------------------|-------------------|---------------------|
-| 1 | `aptoCredito`   | Apto crédito     | `#2563EB` (blue)  | 🏦 bank / credit card |
-| 2 | `cochera`       | Cochera          | `#7C3AED` (violet)| 🚗 car / parking P   |
-| 3 | `balcon`        | Balcón           | `#059669` (green) | 🌿 leaf / terrace    |
-| 4 | `enConstruccion`| En construcción  | `#D97706` (amber) | 🔨 hard hat / hammer |
-| 5 | `porEscalera`   | Sin ascensor     | `#6B7280` (gray)  | 🪜 stairs            |
+| # | Flag key          | Label              | Pill colour (bg)   | Icon suggestion       |
+|---|-------------------|--------------------|--------------------|-----------------------|
+| 1 | `aptoCredito`     | Apto crédito       | `#2563EB` (blue)   | 🏦 bank / credit card |
+| 2 | `cochera`         | Cochera            | `#7C3AED` (violet) | 🚗 car / parking P    |
+| 3 | `cocheraOpcional` | Cochera opcional   | `#8B5CF6` (purple) | 🚗 car (lighter)      |
+| 4 | `balcon`          | Balcón             | `#059669` (green)  | 🌿 leaf / terrace     |
+| 5 | `enConstruccion`  | En construcción    | `#D97706` (amber)  | 🔨 hard hat / hammer  |
+| 6 | `porEscalera`     | Sin ascensor       | `#6B7280` (gray)   | 🪜 stairs             |
+| 7 | `reservado`       | Reservado          | `#DC2626` (red)    | 🔒 lock               |
 
 Pill anatomy: `rounded-full px-2 py-0.5 text-xs font-medium text-white flex items-center gap-1`.
 Container: `flex flex-wrap gap-1 min-h-[1.75rem]` (keeps card height consistent even with no flags).
@@ -372,7 +378,8 @@ The `/add` page has two tabs. The first (URL) is the primary option, the second 
 │                                 │
 │    Sitios soportados:           │
 │    argenprop · zonaprop ·       │
-│    remax · mercadolibre         │
+│    remax · mercadolibre ·       │
+│    properati                    │
 │                                 │
 │  [    Agregar propiedad    ]    │  ← primary button
 │                                 │
@@ -385,7 +392,7 @@ The `/add` page has two tabs. The first (URL) is the primary option, the second 
 2. Show loading spinner; disable button.
 3. `POST /scrape` with `{ "url": "<input value>" }`.
 4. On `200` or `201`: display a preview of the scraped property (reuse `PropertyCard`). Show a toast indicating whether it was new (`201`) or refreshed (`200`).
-5. On `400`: show inline error "URL no soportada. Usá links de argenprop, zonaprop, remax o mercadolibre."
+5. On `400`: show inline error "URL no soportada. Usá links de argenprop, zonaprop, remax, mercadolibre o properati."
 6. On `500`: show inline error "No se pudo scrapear la propiedad. Verificá que la URL sea correcta."
 7. After success, offer a "Ver todas las propiedades" link back to `/`.
 
@@ -461,7 +468,7 @@ The batch call takes 60–120 seconds. Show a **full-section animated loader** �
 │                                 │
 │   Buscando propiedades...       │  ← h2
 │                                 │
-│   Consultando 4 sitios en       │
+│   Consultando 5 sitios en       │
 │   simultáneo. Esto puede        │
 │   tardar hasta 2 minutos.       │
 │                                 │
@@ -575,11 +582,13 @@ Appears on both routes. Same nav links as the header.
 | `detalles.banos`             | Shower/bath icon + number|
 | `detalles.superficieTotal`   | Total m²                 |
 | `detalles.superficieCubierta`| Covered m²               |
-| `flags.aptoCredito`          | Blue pill "Apto crédito" |
-| `flags.cochera`              | Violet pill "Cochera"    |
-| `flags.balcon`               | Green pill "Balcón"      |
-| `flags.enConstruccion`       | Amber pill "En construcción" |
-| `flags.porEscalera`          | Gray pill "Sin ascensor" |
+| `flags.aptoCredito`          | Blue pill "Apto crédito"         |
+| `flags.cochera`              | Violet pill "Cochera"             |
+| `flags.cocheraOpcional`      | Purple pill "Cochera opcional"    |
+| `flags.balcon`               | Green pill "Balcón"               |
+| `flags.enConstruccion`       | Amber pill "En construcción"      |
+| `flags.porEscalera`          | Gray pill "Sin ascensor"          |
+| `flags.reservado`            | Red pill "Reservado"              |
 | `favorito`                   | Heart button on card (filled = favourite) |
 
 

@@ -4,7 +4,7 @@ import type { PropertyCard } from "@/src/types/property";
 
 interface ApiProperty {
   id: string;
-  fuente: "argenprop" | "zonaprop" | "remax" | "meli";
+  fuente: "argenprop" | "zonaprop" | "remax" | "meli" | "properati";
   url: string;
   titulo: string | null;
   precioUsd: number | null;
@@ -34,6 +34,8 @@ interface ApiProperty {
     enConstruccion: boolean;
     aptoCredito: boolean;
     cochera: boolean;
+    cocheraOpcional: boolean;
+    reservado: boolean;
   };
 }
 
@@ -77,6 +79,8 @@ function mapProperty(raw: ApiProperty): PropertyCard {
       enConstruccion: raw.flags?.enConstruccion ?? false,
       aptoCredito: raw.flags?.aptoCredito ?? false,
       cochera: raw.flags?.cochera ?? false,
+      cocheraOpcional: raw.flags?.cocheraOpcional ?? false,
+      reservado: raw.flags?.reservado ?? false,
     },
     caracteristicas: raw.caracteristicas ?? [],
     favorito: raw.favorito ?? false,

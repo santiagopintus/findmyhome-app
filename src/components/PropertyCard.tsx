@@ -37,7 +37,7 @@ function formatUsd(value: number) {
 
 function HousePlaceholder() {
   return (
-    <div className="flex-none w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-300">
+    <div className="flex-none w-full h-full flex flex-col items-center justify-center bg-muted text-tx-4">
       <Home className="w-16 h-16" strokeWidth={1} />
       <span className="text-xs mt-2">Sin fotos</span>
     </div>
@@ -174,15 +174,15 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
       )}
 
       <article
-        className="rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-shadow group cursor-pointer flex flex-col"
+        className="rounded-2xl overflow-hidden border border-bd-faint shadow-sm hover:shadow-md transition-shadow group cursor-pointer flex flex-col"
         onClick={handleArticleClick}
         style={{
-          backgroundColor: "#f7f6f2",
+          backgroundColor: "var(--card)",
           transition: "filter 0.3s ease",
         }}
       >
         {/* ── Carousel ── */}
-        <div className="relative aspect-4/3 bg-gray-100 shrink-0">
+        <div className="relative aspect-4/3 bg-muted shrink-0">
           <div className="overflow-hidden h-full" ref={emblaRef}>
             <div className="flex h-full">
               {property.images.length > 0 ? (
@@ -209,17 +209,17 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
             <>
               <button
                 onClick={scrollPrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white rounded-full p-1.5 shadow opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                className="absolute left-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow opacity-0 group-hover:opacity-100 transition-opacity z-10"
                 aria-label="Foto anterior"
               >
-                <ChevronLeft className="w-4 h-4 text-gray-700" />
+                <ChevronLeft className="w-4 h-4 text-tx-2" />
               </button>
               <button
                 onClick={scrollNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white rounded-full p-1.5 shadow opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                className="absolute right-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow opacity-0 group-hover:opacity-100 transition-opacity z-10"
                 aria-label="Siguiente foto"
               >
-                <ChevronRight className="w-4 h-4 text-gray-700" />
+                <ChevronRight className="w-4 h-4 text-tx-2" />
               </button>
             </>
           )}
@@ -279,7 +279,7 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
           {/* Title */}
           {property.title && (
             <p
-              className="text-sm font-semibold text-gray-900 truncate"
+              className="text-sm font-semibold text-tx truncate"
               title={property.title}
             >
               {property.title}
@@ -288,28 +288,28 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
 
           {/* Price */}
           <div className="flex items-baseline flex-wrap gap-x-2">
-            <span className="text-lg font-bold text-gray-900">
+            <span className="text-lg font-bold text-tx">
               {property.priceUsd != null
                 ? formatUsd(property.priceUsd)
                 : "Precio a consultar"}
             </span>
           </div>
           {property.expenses != null && (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-tx-3">
               Expensas: $ {formatArs(property.expenses)} ARS / mes
             </p>
           )}
 
           {/* Location */}
           {locationLabel && (
-            <div className="flex items-center gap-1 text-sm text-gray-600">
+            <div className="flex items-center gap-1 text-sm text-tx-2">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{locationLabel}</span>
             </div>
           )}
 
           {/* Details row */}
-          <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-gray-600">
+          <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-tx-2">
             {details.ambientes != null && (
               <span className="flex items-center gap-1">
                 <DoorOpen className="w-3.5 h-3.5" />
@@ -362,7 +362,7 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
           <div className="flex items-end justify-between gap-2 mt-auto pt-1">
             {property.description ? (
               <p
-                className="text-xs text-gray-500 flex-1 min-w-0"
+                className="text-xs text-tx-3 flex-1 min-w-0"
                 style={{
                   display: "-webkit-box",
                   WebkitLineClamp: 2,

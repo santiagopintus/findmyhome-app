@@ -2,11 +2,11 @@ export interface PropertyCard {
   id: string;
   title: string | null;
   priceUsd: number | null;
-  expenses: number | null;      // monthly expenses in ARS
+  expenses: number | null; // monthly expenses in ARS
   images: string[];
   url: string;
-  source: "argenprop" | "zonaprop" | "remax" | "meli";
-  scrapedAt: string;            // ISO 8601
+  source: "argenprop" | "zonaprop" | "remax" | "meli" | "properati";
+  scrapedAt: string; // ISO 8601
   location: Location;
   details: Details;
   flags: Flags;
@@ -40,4 +40,6 @@ export interface Flags {
   enConstruccion: boolean;
   aptoCredito: boolean;
   cochera: boolean;
+  cocheraOpcional: boolean;
+  reservado: boolean;
 }

@@ -11,6 +11,7 @@ Encontremos Casa pulls listings from Argentina's biggest real-estate portals and
 | Source | URL |
 |---|---|
 | ZonaProp | zonaprop.com.ar |
+| properati | properati.com.ar |
 | ArgenProp | argenprop.com |
 | RE/MAX | remax.com.ar |
 
@@ -47,7 +48,7 @@ interface PropertyCard {
   expenses: number | null;        // monthly building expenses in ARS
   images: string[];
   url: string;
-  source: "argenprop" | "zonaprop" | "remax";
+  source: "argenprop" | "zonaprop" | "remax" | "properati";
   scrapedAt: string;              // ISO 8601
   location: Location;
   details: Details;               // rooms, bedrooms, bathrooms, surface

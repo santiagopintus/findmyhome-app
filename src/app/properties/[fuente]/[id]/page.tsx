@@ -53,14 +53,14 @@ function formatDate(iso: string): string {
 function Skeleton() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 animate-pulse">
-      <div className="h-6 w-24 bg-gray-200 rounded mb-6" />
-      <div className="aspect-video bg-gray-200 rounded-2xl mb-6" />
-      <div className="h-7 bg-gray-200 rounded mb-3 w-3/4" />
-      <div className="h-6 bg-gray-200 rounded mb-2 w-1/3" />
-      <div className="h-4 bg-gray-200 rounded mb-6 w-1/4" />
+      <div className="h-6 w-24 bg-skel rounded mb-6" />
+      <div className="aspect-video bg-skel rounded-2xl mb-6" />
+      <div className="h-7 bg-skel rounded mb-3 w-3/4" />
+      <div className="h-6 bg-skel rounded mb-2 w-1/3" />
+      <div className="h-4 bg-skel rounded mb-6 w-1/4" />
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="h-4 bg-gray-200 rounded w-full" />
+          <div key={i} className="h-4 bg-skel rounded w-full" />
         ))}
       </div>
     </div>
@@ -144,7 +144,7 @@ export default function PropertyDetailPage() {
   if (error || !property) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-        <p className="text-gray-500 mb-4">No se encontró la propiedad.</p>
+        <p className="text-tx-3 mb-4">No se encontró la propiedad.</p>
         <button
           onClick={() => router.back()}
           className="text-sm font-medium text-primary hover:underline"
@@ -166,12 +166,12 @@ export default function PropertyDetailPage() {
     SOURCE_COLORS[property.source as keyof typeof SOURCE_COLORS];
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-6 pb-24">
+    <main className="max-w-2xl mx-auto px-4 py-6 pb-24 bg-surface min-h-screen">
       {/* ── Header row ── */}
       <div className="flex items-center justify-between mb-5">
         <button
           onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
+          className="flex items-center gap-1.5 text-sm font-medium text-tx-2 hover:text-tx transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Volver
@@ -184,7 +184,7 @@ export default function PropertyDetailPage() {
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-full border transition-colors ${
             isFav
               ? "border-primary text-primary"
-              : "border-gray-300 text-gray-500"
+              : "border-bd-strong text-tx-3"
           }`}
         >
           <Heart
@@ -195,7 +195,7 @@ export default function PropertyDetailPage() {
       </div>
 
       {/* ── Carousel ── */}
-      <div className="relative aspect-[16/9] bg-gray-100 rounded-2xl overflow-hidden mb-6">
+      <div className="relative aspect-[16/9] bg-muted rounded-2xl overflow-hidden mb-6">
         {property.images.length > 0 ? (
           <>
             <div className="overflow-hidden h-full" ref={emblaRef}>
@@ -219,17 +219,17 @@ export default function PropertyDetailPage() {
               <>
                 <button
                   onClick={scrollPrev}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white rounded-full p-1.5 shadow z-10"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow z-10"
                   aria-label="Foto anterior"
                 >
-                  <ChevronLeft className="w-5 h-5 text-gray-700" />
+                  <ChevronLeft className="w-5 h-5 text-tx-2" />
                 </button>
                 <button
                   onClick={scrollNext}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white rounded-full p-1.5 shadow z-10"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow z-10"
                   aria-label="Siguiente foto"
                 >
-                  <ChevronRight className="w-5 h-5 text-gray-700" />
+                  <ChevronRight className="w-5 h-5 text-tx-2" />
                 </button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                   {property.images.map((_, i) => (
@@ -251,7 +251,7 @@ export default function PropertyDetailPage() {
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center justify-center h-full text-gray-300">
+          <div className="flex flex-col items-center justify-center h-full text-tx-4">
             <Home className="w-20 h-20" strokeWidth={1} />
             <span className="text-sm mt-2">Sin fotos</span>
           </div>
@@ -271,28 +271,28 @@ export default function PropertyDetailPage() {
 
       {/* ── Title ── */}
       {property.title && (
-        <h1 className="text-xl font-bold text-gray-900 mb-2 leading-snug">
+        <h1 className="text-xl font-bold text-tx mb-2 leading-snug">
           {property.title}
         </h1>
       )}
 
       {/* ── Price ── */}
       <div className="mb-1">
-        <span className="text-2xl font-bold text-gray-900">
+        <span className="text-2xl font-bold text-tx">
           {property.priceUsd != null
             ? formatUsd(property.priceUsd)
             : "Precio a consultar"}
         </span>
       </div>
       {property.expenses != null && (
-        <p className="text-sm text-gray-500 mb-4">
+        <p className="text-sm text-tx-3 mb-4">
           Expensas: $ {formatArs(property.expenses)} ARS / mes
         </p>
       )}
 
       {/* ── Location ── */}
       {locationParts.length > 0 && (
-        <div className="flex items-start gap-1.5 text-sm text-gray-600 mb-5">
+        <div className="flex items-start gap-1.5 text-sm text-tx-2 mb-5">
           <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{locationParts.join(" · ")}</span>
         </div>
@@ -304,7 +304,7 @@ export default function PropertyDetailPage() {
         details.banos != null ||
         details.superficieTotal != null ||
         details.superficieCubierta != null) && (
-        <div className="border border-gray-100 rounded-xl overflow-hidden mb-5">
+        <div className="border border-bd-faint rounded-xl overflow-hidden mb-5">
           {[
             details.ambientes != null && {
               icon: <DoorOpen className="w-4 h-4" />,
@@ -343,14 +343,14 @@ export default function PropertyDetailPage() {
                 <div
                   key={label}
                   className={`flex items-center justify-between px-4 py-3 text-sm ${
-                    i < arr.length - 1 ? "border-b border-gray-100" : ""
+                    i < arr.length - 1 ? "border-b border-bd-faint" : ""
                   }`}
                 >
-                  <span className="flex items-center gap-2 text-gray-500">
+                  <span className="flex items-center gap-2 text-tx-3">
                     {icon}
                     {label}
                   </span>
-                  <span className="font-semibold text-gray-900">{value}</span>
+                  <span className="font-semibold text-tx">{value}</span>
                 </div>
               );
             })}
@@ -376,10 +376,10 @@ export default function PropertyDetailPage() {
       {/* ── Description ── */}
       {property.description && (
         <div className="mb-5">
-          <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2">
+          <h2 className="text-sm font-semibold text-tx-2 uppercase tracking-wide mb-2">
             Descripción
           </h2>
-          <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+          <p className="text-sm text-tx-2 leading-relaxed whitespace-pre-line">
             {property.description}
           </p>
         </div>
@@ -388,14 +388,14 @@ export default function PropertyDetailPage() {
       {/* ── Características ── */}
       {property.caracteristicas.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2">
+          <h2 className="text-sm font-semibold text-tx-2 uppercase tracking-wide mb-2">
             Características
           </h2>
           <ul className="space-y-1">
             {property.caracteristicas.map((c, i) => (
               <li
                 key={i}
-                className="flex items-start gap-2 text-sm text-gray-600"
+                className="flex items-start gap-2 text-sm text-tx-2"
               >
                 <span
                   className="mt-0.5 w-1.5 h-1.5 rounded-full shrink-0"
