@@ -1,19 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Home, Plus, ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import {
+  Home,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  EyeOff,
+  LayoutGrid,
+  AlignJustify,
+} from "lucide-react";
 import Header from "@/src/components/Header";
-import Footer from "@/src/components/Footer";
 import PropertyCard from "@/src/components/PropertyCard";
+import PropertyTable from "@/src/components/PropertyTable";
 import FilterBar from "@/src/components/FilterBar";
 import SkeletonCard from "@/src/components/SkeletonCard";
+import EmptyState from "@/src/components/EmptyState";
 import { getProperties } from "@/src/lib/api";
 import type { PropertyListResponse, PropertyFilters } from "@/src/lib/api";
+import type { PropertyCard as PropertyCardType } from "@/src/types/property";
 
 const PAGE_SIZE = 20;
 
-type Tab = "todas" | "favoritas";
+type Tab = "todas" | "favoritas" | "ocultas";
 
 type SortOption = "" | "precio_asc" | "precio_desc" | "sup_desc" | "sup_asc";
 
@@ -25,21 +36,17 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "sup_asc", label: "Menor superficie cubierta" },
 ];
 
-function sortOptionToFilters(
-  opt: SortOption,
-): Pick<PropertyFilters, "sort_by" | "sort_order"> {
-  switch (opt) {
-    case "precio_asc":
-      return { sortBy: "precio", sortOrder: "asc" };
-    case "precio_desc":
-      return { sortBy: "precio", sortOrder: "desc" };
-    case "sup_desc":
-      return { sortBy: "superficie_cubierta", sortOrder: "desc" };
-    case "sup_asc":
-      return { sortBy: "superficie_cubierta", sortOrder: "asc" };
-    default:
-      return {};
-  }
+function sortProperties(results: PropertyCardType[], opt: SortOption): PropertyCardType[] {
+  if (!opt) return results;
+  return [...results].sort((a, b) => {
+    const va = opt.startsWith("precio") ? a.priceUsd : a.details.superficieCubierta;
+    const vb = opt.startsWith("precio") ? b.priceUsd : b.details.superficieCubierta;
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    const cmp = va - vb;
+    return opt.endsWith("desc") ? -cmp : cmp;
+  });
 }
 
 export default function HomePage() {
@@ -63,6 +70,10 @@ export default function HomePage() {
     }
   });
   const [sort, setSort] = useState<SortOption>("");
+  const [view, setView] = useState<"grid" | "table">(() => {
+    if (typeof window === "undefined") return "grid";
+    return (localStorage.getItem("encontremos-casa-view") as "grid" | "table") ?? "grid";
+  });
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PropertyListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,15 +84,14 @@ export default function HomePage() {
       currentFilters: PropertyFilters,
       currentTab: Tab,
       currentPage: number,
-      currentSort: SortOption,
     ) => {
       setLoading(true);
       setError(null);
       try {
         const result = await getProperties({
           ...currentFilters,
-          ...sortOptionToFilters(currentSort),
           favorito: currentTab === "favoritas" ? true : undefined,
+          oculto: currentTab === "ocultas" ? true : false,
           page: currentPage,
           pageSize: PAGE_SIZE,
         });
@@ -98,8 +108,8 @@ export default function HomePage() {
   );
 
   useEffect(() => {
-    fetchProperties(filters, tab, page, sort);
-  }, [filters, tab, page, sort, fetchProperties]);
+    fetchProperties(filters, tab, page);
+  }, [filters, tab, page, fetchProperties]);
 
   function handleFilter(newFilters: PropertyFilters) {
     setFilters(newFilters);
@@ -114,6 +124,11 @@ export default function HomePage() {
   function handleSortChange(newSort: SortOption) {
     setSort(newSort);
     setPage(1);
+  }
+
+  function handleViewChange(newView: "grid" | "table") {
+    setView(newView);
+    localStorage.setItem("encontremos-casa-view", newView);
   }
 
   function handlePageChange(newPage: number) {
@@ -135,6 +150,38 @@ export default function HomePage() {
       );
     }
   }
+
+  // When a card is hidden/unhidden, remove it from the current view if needed
+  function handleHiddenChange(id: string, oculto: boolean) {
+    if (oculto && tab !== "ocultas") {
+      // Property was just hidden — remove from todas/favoritas view
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              results: prev.results.filter((p) => p.id !== id),
+              total: prev.total - 1,
+            }
+          : prev,
+      );
+    } else if (!oculto && tab === "ocultas") {
+      // Property was unhidden — remove from ocultas view
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              results: prev.results.filter((p) => p.id !== id),
+              total: prev.total - 1,
+            }
+          : prev,
+      );
+    }
+  }
+
+  const sortedResults = useMemo(
+    () => sortProperties(data?.results ?? [], sort),
+    [data?.results, sort],
+  );
 
   const totalPages = data?.pages ?? 0;
 
@@ -164,7 +211,7 @@ export default function HomePage() {
         {/* Filter bar */}
         <FilterBar onFilter={handleFilter} />
 
-        {/* Tab bar + sort */}
+        {/* Tab bar + sort + view toggle */}
         <div className="flex items-end justify-between border-b border-bd">
           <div className="flex gap-2">
             <button
@@ -190,20 +237,60 @@ export default function HomePage() {
               />
               Favoritas
             </button>
+            <button
+              onClick={() => handleTabChange("ocultas")}
+              className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
+                tab === "ocultas"
+                  ? "border-b-primary text-primary"
+                  : "border-b-transparent text-tx-3"
+              }`}
+            >
+              <EyeOff
+                className={`w-4 h-4 ${tab === "ocultas" ? "stroke-primary" : "stroke-tx-3"}`}
+              />
+              Ocultas
+            </button>
           </div>
 
-          <select
-            value={sort}
-            onChange={(e) => handleSortChange(e.target.value as SortOption)}
-            className="mb-1 border border-bd-strong rounded-lg px-3 py-1.5 text-sm bg-surface text-tx-2 focus:outline-none focus:ring-2 focus:ring-primary"
-            aria-label="Ordenar propiedades"
-          >
-            {SORT_OPTIONS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2 mb-1">
+            <select
+              value={sort}
+              onChange={(e) => handleSortChange(e.target.value as SortOption)}
+              className="border border-bd-strong rounded-lg px-3 py-1.5 text-sm bg-surface text-tx-2 focus:outline-none focus:ring-2 focus:ring-primary"
+              aria-label="Ordenar propiedades"
+            >
+              {SORT_OPTIONS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex rounded-lg border border-bd-strong overflow-hidden">
+              <button
+                onClick={() => handleViewChange("grid")}
+                aria-label="Vista en grilla"
+                className={`p-1.5 transition-colors ${
+                  view === "grid"
+                    ? "bg-primary text-white"
+                    : "bg-surface text-tx-3 hover:bg-subtle"
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => handleViewChange("table")}
+                aria-label="Vista en tabla"
+                className={`p-1.5 transition-colors ${
+                  view === "table"
+                    ? "bg-primary text-white"
+                    : "bg-surface text-tx-3 hover:bg-subtle"
+                }`}
+              >
+                <AlignJustify className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Error state */}
@@ -225,40 +312,41 @@ export default function HomePage() {
                 <p className="text-sm text-tx-3">
                   {data.total.toLocaleString("es-AR")} propiedades encontradas
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {data.results.map((property) => (
-                    <PropertyCard
-                      key={`${property.source}-${property.id}`}
-                      property={property}
-                      onFavouriteChange={handleFavouriteChange}
-                    />
-                  ))}
-                </div>
+                {view === "table" ? (
+                  <PropertyTable properties={sortedResults} />
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {sortedResults.map((property) => (
+                      <PropertyCard
+                        key={`${property.source}-${property.id}`}
+                        property={property}
+                        onFavouriteChange={handleFavouriteChange}
+                        onHiddenChange={handleHiddenChange}
+                      />
+                    ))}
+                  </div>
+                )}
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center py-24 gap-4 text-tx-4">
-                {tab === "favoritas" ? (
-                  <>
-                    <Heart className="w-16 h-16" strokeWidth={1} />
-                    <p className="text-lg font-medium">
-                      No tenés propiedades guardadas
-                    </p>
-                    <p className="text-sm">
-                      Tocá el corazón en cualquier propiedad para guardarla acá.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <Home className="w-16 h-16" strokeWidth={1} />
-                    <p className="text-lg font-medium">
-                      No se encontraron propiedades
-                    </p>
-                    <p className="text-sm">
-                      Probá con otros filtros o agregá una nueva propiedad.
-                    </p>
-                  </>
-                )}
-              </div>
+              tab === "favoritas" ? (
+                <EmptyState
+                  icon={<Heart className="w-16 h-16" strokeWidth={1} />}
+                  title="No tenés propiedades guardadas"
+                  description="Tocá el corazón en cualquier propiedad para guardarla acá."
+                />
+              ) : tab === "ocultas" ? (
+                <EmptyState
+                  icon={<EyeOff className="w-16 h-16" strokeWidth={1} />}
+                  title="No tenés propiedades ocultas"
+                  description="Tocá el ojo tachado en cualquier propiedad para ocultarla acá."
+                />
+              ) : (
+                <EmptyState
+                  icon={<Home className="w-16 h-16" strokeWidth={1} />}
+                  title="No se encontraron propiedades"
+                  description="Probá con otros filtros o agregá una nueva propiedad."
+                />
+              )
             )}
 
             {/* Pagination */}
@@ -313,8 +401,6 @@ export default function HomePage() {
           </>
         )}
       </main>
-
-      <Footer />
 
       {/* FAB */}
       <button

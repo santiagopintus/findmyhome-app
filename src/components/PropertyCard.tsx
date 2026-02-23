@@ -1,48 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import useEmblaCarousel from "embla-carousel-react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   DoorOpen,
   Bed,
   Bath,
   Maximize2,
-  Home,
   Heart,
+  EyeOff,
 } from "lucide-react";
 import type { PropertyCard as PropertyCardType } from "@/src/types/property";
-import { toggleFavourite, markVisited } from "@/src/lib/api";
-import {
-  SOURCE_LABELS,
-  SOURCE_COLORS,
-  FLAGS_CONFIG,
-} from "@/src/lib/constants";
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatArs(value: number) {
-  return value.toLocaleString("es-AR");
-}
-
-function formatUsd(value: number) {
-  return `USD ${value.toLocaleString("es-AR")}`;
-}
-
-// ── Placeholder ───────────────────────────────────────────────────────────────
-
-function HousePlaceholder() {
-  return (
-    <div className="flex-none w-full h-full flex flex-col items-center justify-center bg-muted text-tx-4">
-      <Home className="w-16 h-16" strokeWidth={1} />
-      <span className="text-xs mt-2">Sin fotos</span>
-    </div>
-  );
-}
+import { toggleFavourite, toggleHidden, markVisited } from "@/src/lib/api";
+import { SOURCE_LABELS, SOURCE_COLORS } from "@/src/lib/constants";
+import { formatArs, formatUsd } from "@/src/lib/formatters";
+import ImageCarousel from "@/src/components/ImageCarousel";
+import FlagPills from "@/src/components/FlagPills";
+import PropertyModal from "@/src/components/PropertyModal";
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 
@@ -70,77 +44,42 @@ function ErrorToast({
 interface Props {
   property: PropertyCardType;
   onFavouriteChange?: (id: string, favorito: boolean) => void;
+  onHiddenChange?: (id: string, oculto: boolean) => void;
 }
 
-export default function PropertyCard({ property, onFavouriteChange }: Props) {
-  const router = useRouter();
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
-  const [selectedIndex, setSelectedIndex] = useState(0);
+export default function PropertyCard({ property, onFavouriteChange, onHiddenChange }: Props) {
   const [isFav, setIsFav] = useState(property.favorito);
+  const [isHidden, setIsHidden] = useState(property.oculto);
   const [isVisited, setIsVisited] = useState(property.visitado);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [favLoading, setFavLoading] = useState(false);
+  const [hideLoading, setHideLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
   // Keep local state in sync when the prop changes (e.g. after filter switch)
-  useEffect(() => {
-    setIsFav(property.favorito);
-  }, [property.favorito]);
-
-  useEffect(() => {
-    setIsVisited(property.visitado);
-  }, [property.visitado]);
-
-  const scrollPrev = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      emblaApi?.scrollPrev();
-    },
-    [emblaApi],
-  );
-  const scrollNext = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      emblaApi?.scrollNext();
-    },
-    [emblaApi],
-  );
-  const scrollTo = useCallback(
-    (e: React.MouseEvent, index: number) => {
-      e.preventDefault();
-      e.stopPropagation();
-      emblaApi?.scrollTo(index);
-    },
-    [emblaApi],
-  );
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
-    emblaApi.on("select", onSelect);
-    return () => {
-      emblaApi.off("select", onSelect);
-    };
-  }, [emblaApi]);
+  useEffect(() => { setIsFav(property.favorito); }, [property.favorito]);
+  useEffect(() => { setIsHidden(property.oculto); }, [property.oculto]);
+  useEffect(() => { setIsVisited(property.visitado); }, [property.visitado]);
 
   const handleArticleClick = (e: React.MouseEvent<HTMLElement>) => {
-    // Let clicks on buttons/links handle themselves
     if ((e.target as HTMLElement).closest("a, button")) return;
 
     const url = `/properties/${property.source}/${property.id}`;
     if (!isVisited) {
       setIsVisited(true);
-      markVisited(property.source, property.id).catch(() => {
-        //TODO: ERROR TOAST
-      });
+      markVisited(property.source, property.id).catch(() => {});
     }
     if (e.ctrlKey || e.metaKey || e.shiftKey) {
       window.open(url, "_blank");
     } else {
-      router.push(url);
+      setModalOpen(true);
     }
   };
+
+  function handleModalFavChange(id: string, favorito: boolean) {
+    setIsFav(favorito);
+    onFavouriteChange?.(id, favorito);
+  }
 
   async function handleFavClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -148,24 +87,41 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
     if (favLoading) return;
 
     const next = !isFav;
-    setIsFav(next); // optimistic update
+    setIsFav(next);
     setFavLoading(true);
-
     try {
       await toggleFavourite(property.source, property.id, next);
       onFavouriteChange?.(property.id, next);
     } catch {
-      setIsFav(!next); // revert
+      setIsFav(!next);
       setToastMsg("No se pudo actualizar favorito. Intentá de nuevo.");
     } finally {
       setFavLoading(false);
     }
   }
 
-  const { location, details, flags } = property;
+  async function handleHideClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (hideLoading) return;
+
+    const next = !isHidden;
+    setIsHidden(next);
+    setHideLoading(true);
+    try {
+      await toggleHidden(property.source, property.id, next);
+      onHiddenChange?.(property.id, next);
+    } catch {
+      setIsHidden(!next);
+      setToastMsg("No se pudo actualizar visibilidad. Intentá de nuevo.");
+    } finally {
+      setHideLoading(false);
+    }
+  }
+
+  const { location, details } = property;
   const locationParts = [location.barrio, location.ciudad].filter(Boolean);
   const locationLabel = locationParts.join(" · ");
-  const activeFlags = FLAGS_CONFIG.filter(({ key }) => flags[key]);
 
   return (
     <>
@@ -173,76 +129,28 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
         <ErrorToast message={toastMsg} onDone={() => setToastMsg(null)} />
       )}
 
+      <PropertyModal
+        property={property}
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onFavouriteChange={handleModalFavChange}
+      />
+
       <article
-        className="rounded-2xl overflow-hidden border border-bd-faint shadow-sm hover:shadow-md transition-shadow group cursor-pointer flex flex-col"
+        className="rounded-2xl overflow-hidden border border-bd-faint shadow-sm hover:shadow-md transition-shadow group cursor-pointer flex flex-col bg-card"
         onClick={handleArticleClick}
-        style={{
-          backgroundColor: "var(--card)",
-          transition: "filter 0.3s ease",
-        }}
       >
         {/* ── Carousel ── */}
-        <div className="relative aspect-4/3 bg-muted shrink-0">
-          <div className="overflow-hidden h-full" ref={emblaRef}>
-            <div className="flex h-full">
-              {property.images.length > 0 ? (
-                property.images.map((src, i) => (
-                  <div key={i} className="flex-none w-full h-full relative">
-                    <Image
-                      src={src}
-                      alt={`${property.title ?? "Propiedad"} — foto ${i + 1}`}
-                      fill
-                      loading="lazy"
-                      className="object-cover"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    />
-                  </div>
-                ))
-              ) : (
-                <HousePlaceholder />
-              )}
-            </div>
-          </div>
+        <div className="relative aspect-4/3 shrink-0">
+          <ImageCarousel
+            images={property.images}
+            alt={property.title ?? "Propiedad"}
+            className="h-full"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            showArrowsOnHover
+          />
 
-          {/* Nav arrows */}
-          {property.images.length > 1 && (
-            <>
-              <button
-                onClick={scrollPrev}
-                className="absolute left-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                aria-label="Foto anterior"
-              >
-                <ChevronLeft className="w-4 h-4 text-tx-2" />
-              </button>
-              <button
-                onClick={scrollNext}
-                className="absolute right-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                aria-label="Siguiente foto"
-              >
-                <ChevronRight className="w-4 h-4 text-tx-2" />
-              </button>
-            </>
-          )}
-
-          {/* Dot indicators */}
-          {property.images.length > 1 && (
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
-              {property.images.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={(e) => scrollTo(e, i)}
-                  aria-label={`Ir a foto ${i + 1}`}
-                  className="w-1.5 h-1.5 rounded-full transition-colors"
-                  style={{
-                    backgroundColor:
-                      i === selectedIndex ? "white" : "rgba(255,255,255,0.5)",
-                  }}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Source badge — top-left */}
+          {/* Source badge */}
           <span
             className="absolute top-2 left-2 z-10 text-xs font-semibold px-2 py-0.5 rounded-full text-white"
             style={{ backgroundColor: SOURCE_COLORS[property.source] }}
@@ -250,7 +158,7 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
             {SOURCE_LABELS[property.source]}
           </span>
 
-          {/* Visited label — top-right */}
+          {/* Visited label */}
           {isVisited ? (
             <span className="absolute top-2 right-10 z-10 bg-black/50 text-white text-xs px-2 py-0.5 rounded-full">
               Visto
@@ -261,7 +169,7 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
             </span>
           )}
 
-          {/* Favourite heart — top-right */}
+          {/* Favourite heart */}
           <button
             onClick={handleFavClick}
             aria-label={isFav ? "Quitar de favoritos" : "Agregar a favoritos"}
@@ -272,21 +180,28 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
               className={`w-5 h-5 transition-colors ${isFav ? "fill-primary stroke-primary" : "fill-none stroke-white"}`}
             />
           </button>
+
+          {/* Hide button */}
+          <button
+            onClick={handleHideClick}
+            aria-label={isHidden ? "Mostrar propiedad" : "Ocultar propiedad"}
+            className="absolute top-10 right-2 z-10 p-1.5 rounded-full transition-transform active:scale-90 cursor-pointer"
+            style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.5))" }}
+          >
+            <EyeOff
+              className={`w-5 h-5 transition-colors ${isHidden ? "fill-slate-300 stroke-slate-300" : "fill-none stroke-white"}`}
+            />
+          </button>
         </div>
 
         {/* ── Info ── */}
         <div className="p-3 flex flex-col gap-1.5 flex-1">
-          {/* Title */}
           {property.title && (
-            <p
-              className="text-sm font-semibold text-tx truncate"
-              title={property.title}
-            >
+            <p className="text-sm font-semibold text-tx truncate" title={property.title}>
               {property.title}
             </p>
           )}
 
-          {/* Price */}
           <div className="flex items-baseline flex-wrap gap-x-2">
             <span className="text-lg font-bold text-tx">
               {property.priceUsd != null
@@ -300,7 +215,6 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
             </p>
           )}
 
-          {/* Location */}
           {locationLabel && (
             <div className="flex items-center gap-1 text-sm text-tx-2">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -308,7 +222,6 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
             </div>
           )}
 
-          {/* Details row */}
           <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm text-tx-2">
             {details.ambientes != null && (
               <span className="flex items-center gap-1">
@@ -344,21 +257,8 @@ export default function PropertyCard({ property, onFavouriteChange }: Props) {
             )}
           </div>
 
-          {/* Flag pills */}
-          <div className="flex flex-wrap gap-1 min-h-7">
-            {activeFlags.map(({ key, label, color, icon }) => (
-              <span
-                key={key}
-                className="rounded-full px-2 py-0.5 text-xs font-medium text-white flex items-center gap-1"
-                style={{ backgroundColor: color }}
-              >
-                <span>{icon}</span>
-                {label}
-              </span>
-            ))}
-          </div>
+          <FlagPills flags={property.flags} compact className="min-h-7" />
 
-          {/* Description + link */}
           <div className="flex items-end justify-between gap-2 mt-auto pt-1">
             {property.description ? (
               <p

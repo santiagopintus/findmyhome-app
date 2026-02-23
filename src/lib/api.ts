@@ -1,4 +1,4 @@
-import type { PropertyCard } from "@/src/types/property";
+import type { PropertyCard, FlagsManual } from "@/src/types/property";
 
 // ── Raw API response types (Spanish field names) ────────────────────────────
 
@@ -12,9 +12,11 @@ interface ApiProperty {
   imagenes: string[];
   extraidoEn: string;
   descripcion: string | null;
+  comentarios: string | null;
   caracteristicas: string[];
   favorito: boolean;
   visitado: boolean;
+  oculto: boolean;
   ubicacion: {
     barrio: string | null;
     direccion: string | null;
@@ -27,16 +29,24 @@ interface ApiProperty {
     banos: number | null;
     superficieTotal: number | null;
     superficieCubierta: number | null;
+    piso: number | null;
+    antiguedad: number | null;
   };
   flags: {
     porEscalera: boolean;
     balcon: boolean;
+    patio: boolean;
     enConstruccion: boolean;
     aptoCredito: boolean;
     cochera: boolean;
     cocheraOpcional: boolean;
     reservado: boolean;
   };
+  flagsManual: {
+    cocinaGrande: boolean;
+    necesitaRemodelar: boolean;
+    tienePlazaCerca: boolean;
+  } | null;
 }
 
 interface ApiListResponse {
@@ -59,7 +69,6 @@ function mapProperty(raw: ApiProperty): PropertyCard {
     url: raw.url,
     source: raw.fuente,
     scrapedAt: raw.extraidoEn,
-    description: raw.descripcion,
     location: {
       barrio: raw.ubicacion?.barrio ?? null,
       direccion: raw.ubicacion?.direccion ?? null,
@@ -72,19 +81,30 @@ function mapProperty(raw: ApiProperty): PropertyCard {
       banos: raw.detalles?.banos ?? null,
       superficieTotal: raw.detalles?.superficieTotal ?? null,
       superficieCubierta: raw.detalles?.superficieCubierta ?? null,
+      piso: raw.detalles?.piso ?? null,
+      antiguedad: raw.detalles?.antiguedad ?? null,
     },
     flags: {
       porEscalera: raw.flags?.porEscalera ?? false,
       balcon: raw.flags?.balcon ?? false,
+      patio: raw.flags?.patio ?? false,
       enConstruccion: raw.flags?.enConstruccion ?? false,
       aptoCredito: raw.flags?.aptoCredito ?? false,
       cochera: raw.flags?.cochera ?? false,
       cocheraOpcional: raw.flags?.cocheraOpcional ?? false,
       reservado: raw.flags?.reservado ?? false,
     },
+    flagsManual: {
+      cocinaGrande: raw.flagsManual?.cocinaGrande ?? false,
+      necesitaRemodelar: raw.flagsManual?.necesitaRemodelar ?? false,
+      tienePlazaCerca: raw.flagsManual?.tienePlazaCerca ?? false,
+    },
+    description: raw.descripcion,
+    comentarios: raw.comentarios ?? null,
     caracteristicas: raw.caracteristicas ?? [],
     favorito: raw.favorito ?? false,
     visitado: raw.visitado ?? false,
+    oculto: raw.oculto ?? false,
   };
 }
 
@@ -102,6 +122,7 @@ export interface PropertyFilters {
   flags?: string[];
   exclude_flags?: string[];
   favorito?: boolean;
+  oculto?: boolean;
   sort_by?: "precio" | "superficie_cubierta" | "superficie_total";
   sort_order?: "asc" | "desc";
 }
@@ -133,6 +154,8 @@ export async function getProperties(
   filters.exclude_flags?.forEach((f) => params.append("exclude_flags", f));
   if (filters.favorito != null)
     params.set("favorito", String(filters.favorito));
+  if (filters.oculto != null)
+    params.set("oculto", String(filters.oculto));
   if (filters.sort_by) params.set("sort_by", filters.sort_by);
   if (filters.sort_order) params.set("sort_order", filters.sort_order);
 
@@ -277,6 +300,42 @@ export async function toggleFavourite(
     },
   );
   if (!res.ok) throw new Error(`Toggle favourite failed: ${res.status}`);
+  const raw: ApiProperty = await res.json();
+  return mapProperty(raw);
+}
+
+export async function toggleHidden(
+  fuente: string,
+  id: string,
+  oculto: boolean,
+): Promise<PropertyCard> {
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_BASE_URL}/properties/${fuente}/${id}/hidden`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oculto }),
+    },
+  );
+  if (!res.ok) throw new Error(`Toggle hidden failed: ${res.status}`);
+  const raw: ApiProperty = await res.json();
+  return mapProperty(raw);
+}
+
+export async function saveNotes(
+  fuente: string,
+  id: string,
+  notes: { comentarios?: string | null; flagsManual?: FlagsManual },
+): Promise<PropertyCard> {
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_BASE_URL}/properties/${fuente}/${id}/notes`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(notes),
+    },
+  );
+  if (!res.ok) throw new Error(`Save notes failed: ${res.status}`);
   const raw: ApiProperty = await res.json();
   return mapProperty(raw);
 }

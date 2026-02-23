@@ -11,7 +11,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Propiedades", icon: Home },
-  { href: "/comparar", label: "Comparar", icon: Table },
   { href: "/add", label: "Agregar", icon: PlusCircle, variant: "primary" },
 ];
 
@@ -40,16 +39,18 @@ export default function Header() {
         {/* Nav + theme toggle */}
         <div className="flex items-center gap-1">
           <nav className="flex items-center gap-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon, variant = "default" }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`${NAV_LINK_BASE} ${NAV_LINK_STYLES[variant]}`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="hidden sm:inline">{label}</span>
-              </Link>
-            ))}
+            {NAV_ITEMS.map(
+              ({ href, label, icon: Icon, variant = "default" }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`${NAV_LINK_BASE} ${NAV_LINK_STYLES[variant]}`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="hidden sm:inline">{label}</span>
+                </Link>
+              ),
+            )}
           </nav>
           <ThemeToggle />
         </div>

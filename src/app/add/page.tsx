@@ -13,7 +13,6 @@ import {
   Search,
 } from "lucide-react";
 import Header from "@/src/components/Header";
-import Footer from "@/src/components/Footer";
 import PropertyCard from "@/src/components/PropertyCard";
 import { FilterInput } from "@/src/components/FormInputs";
 import { scrapeProperty, scrapeBatch } from "@/src/lib/api";
@@ -499,8 +498,6 @@ export default function AddPage() {
         {/* Tab content */}
         {activeTab === "url" ? <UrlTab /> : <BatchTab />}
       </main>
-
-      <Footer />
     </div>
   );
 }

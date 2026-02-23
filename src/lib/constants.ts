@@ -57,6 +57,14 @@ export const FLAGS_CONFIG = [
     exclude: false,
   },
   {
+    key: "patio" as const,
+    label: "Patio",
+    filterLabel: "Patio",
+    icon: "🌱",
+    color: "#10B981",
+    exclude: false,
+  },
+  {
     key: "enConstruccion" as const,
     label: "En construcción",
     filterLabel: "No en construcción",

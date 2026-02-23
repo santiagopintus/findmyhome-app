@@ -10,10 +10,13 @@ export interface PropertyCard {
   location: Location;
   details: Details;
   flags: Flags;
+  flagsManual: FlagsManual;
   description: string | null;
+  comentarios: string | null; // user-editable free text
   caracteristicas: string[];
   favorito: boolean;
   visitado: boolean;
+  oculto: boolean;
 }
 
 export interface Location {
@@ -32,14 +35,24 @@ export interface Details {
   banos: number | null;
   superficieTotal: number | null;
   superficieCubierta: number | null;
+  piso: number | null; // floor number
+  antiguedad: number | null; // building age in years
 }
 
 export interface Flags {
   porEscalera: boolean;
   balcon: boolean;
+  patio: boolean;
   enConstruccion: boolean;
   aptoCredito: boolean;
   cochera: boolean;
   cocheraOpcional: boolean;
   reservado: boolean;
+}
+
+/** Manually toggled by the user in the table view. Never overwritten by scraping. */
+export interface FlagsManual {
+  cocinaGrande: boolean;
+  necesitaRemodelar: boolean;
+  tienePlazaCerca: boolean;
 }

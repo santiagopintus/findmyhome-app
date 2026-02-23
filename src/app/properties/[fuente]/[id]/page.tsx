@@ -1,52 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import useEmblaCarousel from "embla-carousel-react";
-import Image from "next/image";
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  DoorOpen,
-  Bed,
-  Bath,
-  Maximize2,
-  Home,
-  Heart,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowLeft, MapPin, Heart, ExternalLink } from "lucide-react";
 import type { PropertyCard } from "@/src/types/property";
 import { getProperty, markVisited, toggleFavourite } from "@/src/lib/api";
-import {
-  SOURCE_LABELS,
-  SOURCE_COLORS,
-  FLAGS_CONFIG,
-} from "@/src/lib/constants";
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatArs(value: number) {
-  return value.toLocaleString("es-AR");
-}
-
-function formatUsd(value: number) {
-  return `USD ${value.toLocaleString("es-AR")}`;
-}
-
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const diffDays = Math.floor(
-    (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
-  );
-  if (diffDays === 0) return "hoy";
-  if (diffDays === 1) return "ayer";
-  if (diffDays < 7) return `hace ${diffDays} días`;
-  if (diffDays < 30) return `hace ${Math.floor(diffDays / 7)} sem.`;
-  return date.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
-}
+import { SOURCE_LABELS, SOURCE_COLORS } from "@/src/lib/constants";
+import { formatArs, formatUsd, formatDate } from "@/src/lib/formatters";
+import ImageCarousel from "@/src/components/ImageCarousel";
+import FlagPills from "@/src/components/FlagPills";
+import PropertyDetails from "@/src/components/PropertyDetails";
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 
@@ -81,9 +44,6 @@ export default function PropertyDetailPage() {
   const [isFav, setIsFav] = useState(false);
   const [favLoading, setFavLoading] = useState(false);
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -108,22 +68,6 @@ export default function PropertyDetailPage() {
       cancelled = true;
     };
   }, [fuente, id]);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
-    emblaApi.on("select", onSelect);
-    return () => {
-      emblaApi.off("select", onSelect);
-    };
-  }, [emblaApi]);
-
-  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
-  const scrollTo = useCallback(
-    (index: number) => emblaApi?.scrollTo(index),
-    [emblaApi],
-  );
 
   async function handleFavClick() {
     if (!property || favLoading) return;
@@ -155,15 +99,13 @@ export default function PropertyDetailPage() {
     );
   }
 
-  const { location, details, flags } = property;
+  const { location } = property;
   const locationParts = [
     location.barrio,
     location.direccion,
     location.ciudad,
   ].filter(Boolean);
-  const activeFlags = FLAGS_CONFIG.filter(({ key }) => flags[key]);
-  const sourceColor =
-    SOURCE_COLORS[property.source as keyof typeof SOURCE_COLORS];
+  const sourceColor = SOURCE_COLORS[property.source];
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-6 pb-24 bg-surface min-h-screen">
@@ -196,73 +138,19 @@ export default function PropertyDetailPage() {
 
       {/* ── Carousel ── */}
       <div className="relative aspect-[16/9] bg-muted rounded-2xl overflow-hidden mb-6">
-        {property.images.length > 0 ? (
-          <>
-            <div className="overflow-hidden h-full" ref={emblaRef}>
-              <div className="flex h-full">
-                {property.images.map((src, i) => (
-                  <div key={i} className="flex-none w-full h-full relative">
-                    <Image
-                      src={src}
-                      alt={`${property.title ?? "Propiedad"} — foto ${i + 1}`}
-                      fill
-                      loading={i === 0 ? "eager" : "lazy"}
-                      className="object-cover"
-                      sizes="(max-width: 672px) 100vw, 672px"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {property.images.length > 1 && (
-              <>
-                <button
-                  onClick={scrollPrev}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow z-10"
-                  aria-label="Foto anterior"
-                >
-                  <ChevronLeft className="w-5 h-5 text-tx-2" />
-                </button>
-                <button
-                  onClick={scrollNext}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-surface/90 hover:bg-surface rounded-full p-1.5 shadow z-10"
-                  aria-label="Siguiente foto"
-                >
-                  <ChevronRight className="w-5 h-5 text-tx-2" />
-                </button>
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                  {property.images.map((_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => scrollTo(i)}
-                      aria-label={`Ir a foto ${i + 1}`}
-                      className="w-2 h-2 rounded-full transition-colors"
-                      style={{
-                        backgroundColor:
-                          i === selectedIndex
-                            ? "white"
-                            : "rgba(255,255,255,0.5)",
-                      }}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-full text-tx-4">
-            <Home className="w-20 h-20" strokeWidth={1} />
-            <span className="text-sm mt-2">Sin fotos</span>
-          </div>
-        )}
+        <ImageCarousel
+          images={property.images}
+          alt={property.title ?? "Propiedad"}
+          className="h-full"
+          sizes="(max-width: 672px) 100vw, 672px"
+        />
 
         {/* Source badge + date */}
         <span
           className="absolute top-3 left-3 z-10 text-xs font-semibold px-2.5 py-1 rounded-full text-white"
           style={{ backgroundColor: sourceColor }}
         >
-          {SOURCE_LABELS[property.source as keyof typeof SOURCE_LABELS]}
+          {SOURCE_LABELS[property.source]}
         </span>
         <span className="absolute top-3 right-3 z-10 bg-black/50 text-white text-xs px-2.5 py-1 rounded-full">
           {formatDate(property.scrapedAt)}
@@ -298,80 +186,9 @@ export default function PropertyDetailPage() {
         </div>
       )}
 
-      {/* ── Details table ── */}
-      {(details.ambientes != null ||
-        details.dormitorios != null ||
-        details.banos != null ||
-        details.superficieTotal != null ||
-        details.superficieCubierta != null) && (
-        <div className="border border-bd-faint rounded-xl overflow-hidden mb-5">
-          {[
-            details.ambientes != null && {
-              icon: <DoorOpen className="w-4 h-4" />,
-              label: "Ambientes",
-              value: details.ambientes,
-            },
-            details.dormitorios != null && {
-              icon: <Bed className="w-4 h-4" />,
-              label: "Dormitorios",
-              value: details.dormitorios,
-            },
-            details.banos != null && {
-              icon: <Bath className="w-4 h-4" />,
-              label: "Baños",
-              value: details.banos,
-            },
-            details.superficieTotal != null && {
-              icon: <Maximize2 className="w-4 h-4" />,
-              label: "Sup. total",
-              value: `${details.superficieTotal} m²`,
-            },
-            details.superficieCubierta != null && {
-              icon: <Maximize2 className="w-4 h-4" />,
-              label: "Sup. cubierta",
-              value: `${details.superficieCubierta} m²`,
-            },
-          ]
-            .filter(Boolean)
-            .map((row, i, arr) => {
-              const { icon, label, value } = row as {
-                icon: React.ReactNode;
-                label: string;
-                value: React.ReactNode;
-              };
-              return (
-                <div
-                  key={label}
-                  className={`flex items-center justify-between px-4 py-3 text-sm ${
-                    i < arr.length - 1 ? "border-b border-bd-faint" : ""
-                  }`}
-                >
-                  <span className="flex items-center gap-2 text-tx-3">
-                    {icon}
-                    {label}
-                  </span>
-                  <span className="font-semibold text-tx">{value}</span>
-                </div>
-              );
-            })}
-        </div>
-      )}
+      <PropertyDetails details={property.details} className="mb-5" />
 
-      {/* ── Flag pills ── */}
-      {activeFlags.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-5">
-          {activeFlags.map(({ key, label, color, icon }) => (
-            <span
-              key={key}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-white"
-              style={{ backgroundColor: color }}
-            >
-              <span>{icon}</span>
-              {label}
-            </span>
-          ))}
-        </div>
-      )}
+      <FlagPills flags={property.flags} className="mb-5" />
 
       {/* ── Description ── */}
       {property.description && (
@@ -393,10 +210,7 @@ export default function PropertyDetailPage() {
           </h2>
           <ul className="space-y-1">
             {property.caracteristicas.map((c, i) => (
-              <li
-                key={i}
-                className="flex items-start gap-2 text-sm text-tx-2"
-              >
+              <li key={i} className="flex items-start gap-2 text-sm text-tx-2">
                 <span
                   className="mt-0.5 w-1.5 h-1.5 rounded-full shrink-0"
                   style={{ backgroundColor: sourceColor }}
@@ -413,23 +227,17 @@ export default function PropertyDetailPage() {
         href={property.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl text-sm font-semibold border-2 transition-colors hover:text-white"
-        style={{
-          borderColor: sourceColor,
-          color: sourceColor,
-        }}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-            sourceColor;
-          (e.currentTarget as HTMLAnchorElement).style.color = "white";
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "";
-          (e.currentTarget as HTMLAnchorElement).style.color = sourceColor;
-        }}
+        className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl text-sm font-semibold border-2 transition-colors hover:bg-[var(--src-color)] hover:text-white"
+        style={
+          {
+            borderColor: sourceColor,
+            color: sourceColor,
+            "--src-color": sourceColor,
+          } as React.CSSProperties
+        }
       >
         <ExternalLink className="w-4 h-4" />
-        Ver en {SOURCE_LABELS[property.source as keyof typeof SOURCE_LABELS]}
+        Ver en {SOURCE_LABELS[property.source]}
       </a>
     </main>
   );

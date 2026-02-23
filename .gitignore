@@ -40,4 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.claude
+# Claude
+.claude/
+.agents/
+FRONTEND_INSTRUCTIONS.md
+CLAUDE.md
+skills-lock.json
