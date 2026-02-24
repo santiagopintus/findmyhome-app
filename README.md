@@ -1,69 +1,43 @@
-# Encontremos Casa
+# FindMyHome
 
-A modern real-estate search aggregator for Argentina, inspired by the Trivago model applied to property listings. Search and compare houses, apartments, and more from multiple major platforms — all in one place.
+> **Disclaimer:** This project is intended for **educational purposes only**. It was built to learn and practice web scraping, REST API design, and modern frontend development. It is not intended for commercial use or mass data collection.
+
+A real-estate search aggregator for the Argentine market. Search, filter, and compare property listings from multiple popular websites — all in one place.
 
 ## Overview
 
-Encontremos Casa pulls listings from Argentina's biggest real-estate portals and presents them in a unified, Airbnb-style UI. Users never need to jump between tabs again.
-
-**Supported sources**
-
-| Source | URL |
-|---|---|
-| ZonaProp | zonaprop.com.ar |
-| properati | properati.com.ar |
-| ArgenProp | argenprop.com |
-| RE/MAX | remax.com.ar |
+FindMyHome pulls listings from popular Argentine real-estate portals and presents them in a unified, Airbnb-inspired UI. It consists of two parts: a Next.js frontend (this repo) and a companion FastAPI backend that handles scraping and data storage.
 
 ## Features
 
-- **Unified feed** – browse thousands of listings from all sources in one scrollable grid
-- **Filters** – price range, ambientes (rooms), neighborhood, surface area, mortgage-eligible, parking, balcony, and more
-- **Sort** – by price, surface area, date scraped
-- **Favorites** – save properties and revisit them at any time
-- **URL submission** – paste a listing URL from any supported site; the backend scrapes it and adds it to the database so it appears in your favorites
-- **Fresh data** – each card shows when it was last scraped
+- **Unified feed** – browse listings from multiple sources in one scrollable grid or table view
+- **Filters** – price range, rooms, neighborhood, surface area, mortgage-eligible, parking, balcony, and more
+- **Sort** – by price, surface area, or date scraped
+- **Favorites & hidden** – save or dismiss properties and revisit them anytime
+- **URL submission** – paste a listing URL from any supported site to scrape it on demand
+- **Batch search** – trigger a full scrape across all sources with a single action
+- **Property detail page** – full image carousel, all listing fields, and a direct link to the original post
+- **Dark mode** – light/dark theme toggle
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
 | Framework | Next.js 16 (App Router) |
-| Language | TypeScript |
+| Language | TypeScript 5 |
 | Styling | Tailwind CSS v4 |
 | UI library | React 19 |
 | Carousel | Embla Carousel |
 | Icons | Lucide React |
-| Backend | Separate scraping API (see [backend repo](#)) |
-
-## Property Data Model
-
-Each listing follows a standardized `PropertyCard` shape:
-
-```ts
-interface PropertyCard {
-  id: string;
-  title: string | null;
-  priceUsd: number | null;
-  expenses: number | null;        // monthly building expenses in ARS
-  images: string[];
-  url: string;
-  source: "argenprop" | "zonaprop" | "remax" | "properati";
-  scrapedAt: string;              // ISO 8601
-  location: Location;
-  details: Details;               // rooms, bedrooms, bathrooms, surface
-  flags: Flags;                   // aptoCredito, balcon, cochera, etc.
-  description: string | null;
-}
-```
+| Backend | FastAPI + MongoDB (see companion repo) |
 
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js 18+
-- npm / yarn / pnpm
-- Backend API running (see backend repo)
+- npm
+- The companion backend API running locally
 
 ### Install & run
 
@@ -79,36 +53,37 @@ Open [http://localhost:3000](http://localhost:3000).
 Create a `.env.local` file at the project root:
 
 ```env
-# Base URL of the scraping/data backend
-NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_BASE_URL=http://localhost:8000
 ```
 
 ## Project Structure
 
 ```
-app/
-├── components/
-│   ├── Header.tsx          # Top navigation bar
-│   └── PropertyCard.tsx    # Listing card with image carousel
-├── types/
-│   └── property.ts         # Shared TypeScript interfaces
-├── favorites/              # Favorites page (TODO)
-├── agregar/                # URL submission page (TODO)
-├── globals.css
-├── layout.tsx
-└── page.tsx                # Home / search results
+src/
+  app/
+    page.tsx                        # Home — property grid with filters and pagination
+    add/page.tsx                    # Add properties via URL or batch search
+    properties/[source]/[id]/
+      page.tsx                      # Property detail view
+  components/
+    Header.tsx                      # Sticky navigation header
+    PropertyCard.tsx                # Listing card with carousel and actions
+    PropertyModal.tsx               # Full-detail modal
+    PropertyTable.tsx               # Sortable table view with inline editing
+    FilterBar.tsx                   # Filter and sort controls
+    ImageCarousel.tsx               # Shared Embla carousel
+    FlagPills.tsx                   # Feature tags (parking, balcony, etc.)
+    PropertyDetails.tsx             # Shared details table
+    SkeletonCard.tsx                # Loading skeleton
+    EmptyState.tsx                  # Empty state component
+    ThemeToggle.tsx                 # Light/dark toggle
+  lib/
+    api.ts                          # All API calls and data mapping
+    constants.ts                    # Labels, colors, flags config
+    formatters.ts                   # Currency and date formatters
+  types/
+    property.ts                     # TypeScript interfaces
 ```
-
-## Roadmap
-
-- [ ] Search bar with location autocomplete
-- [ ] Filter sidebar / drawer
-- [ ] Sort dropdown
-- [ ] Property detail page
-- [ ] Favorites page with local persistence
-- [ ] URL submission form with scraping status feedback
-- [ ] Map view (Mapbox / Leaflet)
-- [ ] Infinite scroll / pagination
 
 ## License
 

@@ -55,7 +55,7 @@ export default function HomePage() {
   const [filters, setFilters] = useState<PropertyFilters>(() => {
     if (typeof window === "undefined") return {};
     try {
-      const raw = localStorage.getItem("encontremos-casa-filters");
+      const raw = localStorage.getItem("findmyhome-filters");
       if (!raw) return {};
       const s = JSON.parse(raw);
       const f: PropertyFilters = {};
@@ -72,7 +72,7 @@ export default function HomePage() {
   const [sort, setSort] = useState<SortOption>("");
   const [view, setView] = useState<"grid" | "table">(() => {
     if (typeof window === "undefined") return "grid";
-    return (localStorage.getItem("encontremos-casa-view") as "grid" | "table") ?? "grid";
+    return (localStorage.getItem("findmyhome-view") as "grid" | "table") ?? "grid";
   });
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PropertyListResponse | null>(null);
@@ -128,7 +128,7 @@ export default function HomePage() {
 
   function handleViewChange(newView: "grid" | "table") {
     setView(newView);
-    localStorage.setItem("encontremos-casa-view", newView);
+    localStorage.setItem("findmyhome-view", newView);
   }
 
   function handlePageChange(newPage: number) {

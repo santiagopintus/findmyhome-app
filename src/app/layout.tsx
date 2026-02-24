@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Earthbnb",
+  title: "Find My Home",
   description:
-    "Buscador de propiedades en Argentina. Casas, departamentos y más en ZonaProp, ArgenProp, RE/MAX, y más en un solo lugar.",
+    "Search and compare property listings from multiple real-estate portals, all in one place.",
 };
 
 export default function RootLayout({

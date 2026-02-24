@@ -28,7 +28,7 @@ const AMBIENTES_OPTIONS = [
 
 // ── localStorage ──────────────────────────────────────────────────────────────
 
-const LS_KEY = "encontremos-casa-filters";
+const LS_KEY = "findmyhome-filters";
 
 function loadSaved(): PropertyFilters {
   if (typeof window === "undefined") return {};

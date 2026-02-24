@@ -32,7 +32,7 @@ export default function Header() {
             <Home className="w-5 h-5 text-white" />
           </div>
           <span className="font-bold text-lg text-tx hidden sm:block">
-            Earthbnb
+            Find My Home
           </span>
         </Link>
 

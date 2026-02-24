@@ -1,7 +1,21 @@
 {
-  "name": "encontremos-casa-app",
+  "name": "findmyhome-app",
   "version": "0.1.0",
+  "description": "Real-estate listing aggregator for the Argentine market. Search, filter, and compare properties from multiple popular portals in one place.",
+  "author": "Santiago Pintus",
+  "license": "MIT",
+  "keywords": [
+    "real-estate",
+    "property-search",
+    "argentina",
+    "nextjs",
+    "web-scraping",
+    "aggregator"
+  ],
   "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
